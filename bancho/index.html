@@ -133,6 +133,8 @@
       <li>データカウンタが液晶より30Gくらい多い（24〜34G）→ 候補。40G以上多いなら勝っているので違う。</li>
       <li>1回前が30G前後の浅い数字で、2回前が深い数字 → 駆け抜け後の形。</li>
       <li>1回前が40G以上 → 途中で勝っているので違う。</li>
+      <li>2回前が深いほど安心。400G以上なら、勝ったROUNDの長さとは考えにくい（1回で2,600枚ほど出た計算になる）。</li>
+      <li>2回前が100〜300Gくらいのときは、直前に出玉が伸びていないかグラフも見る。</li>
       <li>候補なら天井は599G+α。違う台・見分けられない台は999G+αとして見る。</li>
     </ul>
   </div>
@@ -157,6 +159,8 @@
 <script>
 var CEILING = { normal: 999, short: 599 };
 var LOSE_MIN = 24, LOSE_MAX = 34, WIN_MIN = 40, R1_MIN = 15, R1_MAX = 34;
+// R1_ONLY_MAX：1回前がこれ以下なら負けたROUND（24G〜）とは読めない。DEEP_CZ：2回前がこれ以上なら1ROUNDで約2,600枚超になり勝ったROUNDとは考えにくい
+var R1_ONLY_MAX = 21, DEEP_CZ = 400, ROUND_BASE = 30;
 
 function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
@@ -201,10 +205,23 @@ function judge(dc, lcd, h1, h2) {
       why: [lose, 'いちばん新しい履歴が' + h1 + 'G＝ROUND1の始まりの形', '1つ下が深い履歴（CZ）なら駆け抜け後'] };
   }
   if (h2 >= WIN_MIN) {
+    // 2回前が「勝ったROUNDの長さ」だった場合に出ていたはずの枚数（対決と継続ジャッジの約30Gを引いて純増7枚/Gで概算）
+    var coins = Math.round(Math.max(0, h2 - ROUND_BASE) * 7 / 10) * 10;
+    if (h1 <= R1_ONLY_MAX) {
+      return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の可能性：高め',
+        why: [lose, '1回前が' + h1 + 'G。負けたROUND（24〜34G）より短いので、ROUNDの長さではなくROUND1の始まりと読める',
+              '2回前の' + h2 + 'GがCZ。ROUND1で負けて終わった＝天井599G+α'] };
+    }
+    if (h2 >= DEEP_CZ) {
+      return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の可能性：高め',
+        why: [lose, '1回前が' + h1 + 'G＝ROUND1の始まりの形',
+              '2回前が' + h2 + 'G。これが勝ったROUNDの長さだとすると、1回のROUNDで約' + coins.toLocaleString('ja-JP') + '枚出たことになり考えにくい＝CZと読める',
+              'ROUND1で負けて終わった＝天井599G+α'] };
+    }
     return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の候補（確定ではない）',
-      why: [lose, 'いちばん新しい履歴が' + h1 + 'G＝ROUND1の始まりの形',
-            '1つ下が' + h2 + 'Gの深い履歴＝CZなら、ROUND1で負けて終わった＝天井599G+α',
-            '注意：' + h2 + 'GがCZではなく「勝ったROUNDの長さ」だと通常のAT後（勝ち→負け→負けで終わった形）。まだ見分ける決め手がないので、試し打ちで確かめている段階'] };
+      why: [lose, '1回前が' + h1 + 'G＝ROUND1の始まりの形',
+            '2回前の' + h2 + 'GがCZなら、ROUND1で負けて終わった＝天井599G+α',
+            '注意：' + h2 + 'Gが「勝ったROUNDの長さ」だと通常のAT後（勝ち→負け→負けで終わった形）。その場合は直前のATで約' + coins.toLocaleString('ja-JP') + '枚出ているはずなので、グラフがそのくらい伸びていなければ駆け抜け後と読める'] };
   }
   return { kind: 'unsure', table: 'normal', diff: diff, title: '迷う台',
     why: [lose, '浅い履歴が2つ続いている（' + h1 + 'G・' + h2 + 'G）。参考元に載っていない形'] };
