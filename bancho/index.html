@@ -83,7 +83,7 @@
 </style>
 <main>
   <h1>番長番付 駆け抜け判断</h1>
-  <p class="lead">空き台のデータカウンタと液晶を見て、天井が599G+αに縮んでいるかを見分けます。</p>
+  <p class="lead">空き台のデータカウンタと液晶を見て、天井が599G+αに縮んでいるか（駆け抜け後か）を見分けます。言い切れない台は「怪しい」と出します。</p>
 
   <div class="card">
     <h2>① いまのG数</h2>
@@ -101,12 +101,16 @@
   <div class="card">
     <h2>② 履歴（スタートのG数）※「現在」の数字は入れない</h2>
     <div class="row">
-      <label for="h1">1回前の履歴<small>「現在」のすぐ隣。いちばん新しい当たり</small></label>
+      <label for="h1">1回前の履歴<small>「現在」のすぐ隣</small></label>
       <input id="h1" type="number" inputmode="numeric" min="0" max="2000">
     </div>
     <div class="row">
       <label for="h2">2回前の履歴<small>1回前のもう1つ隣</small></label>
       <input id="h2" type="number" inputmode="numeric" min="0" max="2000">
+    </div>
+    <div class="row">
+      <label for="h3">3回前の履歴<small>液晶のほうが多い台だけ使う</small></label>
+      <input id="h3" type="number" inputmode="numeric" min="0" max="2000">
     </div>
   </div>
 
@@ -119,23 +123,23 @@
   <div class="card">
     <h2>例で試す</h2>
     <div class="examples">
-      <button type="button" data-ex="163,138,28,184">例1 駆け抜け後</button>
-      <button type="button" data-ex="167,141,102,25">例2 途中で勝ち</button>
-      <button type="button" data-ex="209,168,23,213">例3 差41G</button>
-      <button type="button" data-ex="119,180,114,30">例4 液晶が多い</button>
+      <button type="button" data-ex="539,514,32,453,">例1 可能性高い</button>
+      <button type="button" data-ex="230,200,28,120,">例2 怪しい</button>
+      <button type="button" data-ex="263,170,74,27,">例3 違う</button>
+      <button type="button" data-ex="63,150,130,28,400">例4 液晶が多い</button>
     </div>
   </div>
 
   <div class="card">
     <h2>ざっくり見分けるコツ</h2>
     <ul class="why">
-      <li>液晶のほうがデータカウンタより多い → 見分けられないので、通常の台として見る。</li>
-      <li>データカウンタが液晶より30Gくらい多い（24〜34G）→ 候補。40G以上多いなら勝っているので違う。</li>
-      <li>1回前が30G前後の浅い数字で、2回前が深い数字 → 駆け抜け後の形。</li>
-      <li>1回前が40G以上 → 途中で勝っているので違う。</li>
-      <li>2回前が深いほど安心。400G以上なら、勝ったROUNDの長さとは考えにくい（1回で2,600枚ほど出た計算になる）。</li>
-      <li>2回前が100〜300Gくらいのときは、直前に出玉が伸びていないかグラフも見る。</li>
-      <li>候補なら天井は599G+α。違う台・見分けられない台は999G+αとして見る。</li>
+      <li>データカウンタが液晶より20〜32G多い → 最後のボーナスは負け。ここが入口。</li>
+      <li>41G以上多い → 最後に勝っているので駆け抜け後ではない。</li>
+      <li>1回前が35G以下の浅い数字で、2回前が185G以上の深い数字 → 駆け抜け後の可能性が高い形。</li>
+      <li>2回前が41〜184G → 怪しい。浅いCZ当選なのか、ATの途中なのか区別できない。</li>
+      <li>1回前が41G以上 → ATが続いていた形なので、たぶん違う。</li>
+      <li>液晶のほうが多い台は、ATのあとにCZを挟んでいる。出ても「怪しい」まで。</li>
+      <li>「可能性高い」以外は、天井999G+αの台として考える。</li>
     </ul>
   </div>
 
@@ -143,95 +147,125 @@
     <details>
       <summary>見分け方のルール</summary>
       <ul>
-        <li>データカウンタ − 液晶 ＝ ATの最後のROUNDの長さ。</li>
-        <li>負けたROUNDは24〜34G、勝ったROUNDは40G以上。35〜39Gは迷う台。</li>
-        <li>液晶のほうが多い台は、ATのあとにCZ（漢磨きチャレンジ・漢磨きバトル）を挟んでいて見分けられない。</li>
-        <li>駆け抜け後の形：深い履歴（CZ）のすぐ上に15〜34Gの浅い履歴（ROUND1の始まり）があり、その上に履歴がない。</li>
-        <li>差が小さくても、途中に40G以上の履歴があれば勝っている。</li>
-        <li>迷う台・見分けられない台は、天井999G+αの台として見る。</li>
-        <li>店によって履歴の数え方が違い、線が合わないことがある。</li>
-        <li>朝イチで当日のATがまだ無い台は、この判定の対象外（設定変更か据え置きかで変わる）。</li>      </ul>
+        <li>データカウンタは、CZが始まったときとボーナス（ビクトリー・ライバル）が始まったときに0に戻る。液晶はATが終わると0に戻る。</li>
+        <li>データカウンタ − 液晶 ＝ 最後のボーナスが始まってからATが終わるまでの長さ。32G以下なら負け、41G以上なら勝ち、33〜40Gは微妙。</li>
+        <li>1回前が15〜35G ＝ CZ開始から最初のボーナスまでの形。2回前が185G以上なら、ATの途中の履歴とは考えにくい。</li>
+        <li>液晶のほうが多い台は「現在 ＋ 1回前 − 液晶 − 13」を差の代わりに使い、2回前・3回前を見る。CZが長いとずれるので「怪しい」までしか出さない。</li>
+        <li>差や計算の結果が20G未満の台は見分けられない（CZを何回も挟んだ台、朝イチで液晶だけ前日のG数を引き継いだ台など）。</li>
+        <li>上位ATのあと・設定変更のあとも天井は599G+αに縮むが、このツールでは分からない。</li>
+        <li>CZを通らずにATに入った台、店によって履歴の数え方が違う台は、線が合わないことがある。</li>
+        <li>どの線も少ない台数からの目安で、確定ではない。</li>
+      </ul>
     </details>
-    <p class="src">見分け方の参考：スロパチ期待値ノートの押忍！番長番付の記事（2026-12-11更新分）。24〜34G・40Gの線は同サイトの調査（6台）による目安です。</p>
+    <p class="src">見分け方の参考：ヲ猿さんのnote「【スマスロ番長番付】駆け抜け判別ツール」（2026-12-11）、スロパチ期待値ノートの押忍！番長番付の記事。32G・40G・185Gの線と液晶が多い台の式はヲ猿さんの解説によるもので、言い切れない形を「怪しい」に寄せています。</p>
   </div>
 </main>
 
 <script>
 var CEILING = { normal: 999, short: 599 };
-var LOSE_MIN = 24, LOSE_MAX = 34, WIN_MIN = 40, R1_MIN = 15, R1_MAX = 34;
-// R1_ONLY_MAX：1回前がこれ以下なら負けたROUND（24G〜）とは読めない。DEEP_CZ：2回前がこれ以上なら1ROUNDで約2,600枚超になり勝ったROUNDとは考えにくい
-var R1_ONLY_MAX = 21, DEEP_CZ = 400, ROUND_BASE = 30;
+// D_*：データカウンタ−液晶（最後のボーナス開始〜AT終了）。E1_*：CZ開始〜最初のボーナス。ROUND_MAX：ATの途中の履歴の上限の目安。CZ_MIN：CZ失敗の最短
+var D_MIN = 20, D_LOSE = 32, D_MAX = 40, E1_MIN = 15, E1_MAX = 35, ROUND_MAX = 184, CZ_MIN = 13;
 
 function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
-// 判定の本体。kind: kakenuke / normal / unsure / pending
-function judge(dc, lcd, h1, h2) {
+// 判定の本体。kind: high（可能性高い）/ sus（怪しい）/ no（違う・たぶん違う）/ unknown（見分けられない）/ pending（入力待ち）
+function judge(dc, lcd, h1, h2, h3) {
   if (!isNum(dc) || !isNum(lcd)) return null;
   var diff = dc - lcd;
-  if (lcd > dc) {
-    return { kind: 'unsure', table: 'normal', diff: diff, title: '見分けられない台',
-      why: ['液晶のほうが多い＝ATのあとにCZ（漢磨きチャレンジ・漢磨きバトル）を挟んでいる',
-            'CZでデータカウンタが0に戻り、最後のROUNDの長さが見えない'] };
+  function r(kind, title, why) { return { kind: kind, diff: diff, title: title, why: why }; }
+  if (diff === 0) {
+    return r('unknown', '見分けられない台', ['データカウンタと液晶が同じ。AT後の形になっていない']);
   }
-  if (diff >= WIN_MIN) {
-    return { kind: 'normal', table: 'normal', diff: diff, title: '通常のAT後',
-      why: ['差が' + diff + 'G（40G以上）＝最後のROUNDは勝ち'] };
+  if (diff > 0) {
+    if (diff > D_MAX) {
+      return r('no', '駆け抜け後ではない',
+        ['差が' + diff + 'G（41G以上）＝最後のボーナスは勝ち（ビクトリーボーナス）',
+         '上位ATのあと・設定変更のあとの台は別（このツールでは分からない）']);
+    }
+    if (diff < D_MIN) {
+      return r('unknown', '見分けられない台',
+        ['差が' + diff + 'G。負けたボーナスの長さ（20〜32G）より短い',
+         'ATのあとにCZを挟んだ台、または店の数え方が違う可能性']);
+    }
+    var last = diff <= D_LOSE
+      ? '差が' + diff + 'G（32G以下）＝最後のボーナスは負け（ライバルボーナス）'
+      : '差が' + diff + 'G（33〜40G）。負けか勝ちか微妙な長さ';
+    if (!isNum(h1)) {
+      return r('pending', '履歴を入れてください', [last, '1回前が浅く（15〜35G）、2回前が深ければ駆け抜け後の形']);
+    }
+    if (h1 > ROUND_MAX) {
+      return r('unknown', '見分けられない台',
+        [last, '1回前が' + h1 + 'G。CZ開始から最初のボーナスまで（15〜35G）の形になっていない',
+         'CZを通らずにATに入った台などは、この見分け方が使えない']);
+    }
+    if (h1 > D_MAX) {
+      return r('no', 'たぶん違う',
+        [last, '1回前が' + h1 + 'G＝ATが2回以上続いていた形。途中で勝っている可能性が高い']);
+    }
+    if (h1 > E1_MAX) {
+      return r('sus', '怪しい（どちらもありうる）',
+        [last, '1回前が' + h1 + 'G（36〜40G）。最初のボーナスまでが長引いたのか、ATの途中なのか決められない']);
+    }
+    if (h1 < E1_MIN) {
+      return r('unknown', '見分けられない台',
+        [last, '1回前が' + h1 + 'G。CZ開始から最初のボーナスまで（15〜35G）より短い']);
+    }
+    var first = '1回前が' + h1 + 'G＝CZ開始から最初のボーナスまでの形';
+    if (!isNum(h2)) {
+      return r('pending', '2回前の履歴を入れてください', [last, first, '2回前が185G以上なら駆け抜け後の可能性が高い']);
+    }
+    if (h2 > ROUND_MAX) {
+      var deep = '2回前が' + h2 + 'G（185G以上）＝ATの途中の履歴とは考えにくく、CZに当たったG数と読める';
+      if (diff <= D_LOSE) {
+        return r('high', '駆け抜け後の可能性：高い',
+          [last, first, deep, '最初の対決で負けて終わった形。確定ではない']);
+      }
+      return r('sus', '怪しい（やや高め）',
+        [last, first, deep, '最後のボーナスが負けなら駆け抜け後。差が33G以上なので言い切れない']);
+    }
+    if (h2 > D_MAX) {
+      return r('sus', '怪しい（どちらもありうる）',
+        [last, first, '2回前が' + h2 + 'G（41〜184G）。浅いCZ当選なら駆け抜け後、ATの途中のROUNDなら違う。履歴からは区別できない']);
+    }
+    return r('no', 'たぶん違う',
+      [last, '浅い履歴が続いている（' + h1 + 'G・' + h2 + 'G）＝ATが続いていた形',
+       'CZ失敗のすぐあとに当たったATの駆け抜けでも同じ形になるので、言い切れない']);
   }
-  if (diff > LOSE_MAX) {
-    return { kind: 'unsure', table: 'normal', diff: diff, title: '迷う台',
-      why: ['差が' + diff + 'G（35〜39G）は勝ち負けを決めにくい'] };
-  }
-  if (diff < LOSE_MIN) {
-    return { kind: 'unsure', table: 'normal', diff: diff, title: '迷う台',
-      why: ['差が' + diff + 'G。負けたROUNDの長さ（24〜34G）に当てはまらない',
-            'AT後の台ではない、または店の数え方が違う可能性'] };
-  }
-  // ここから差が24〜34G＝最後のROUNDは負け
-  var lose = '差が' + diff + 'G（24〜34G）＝最後のROUNDは負け';
+  // ここから液晶のほうが多い台（ATのあとにCZを挟んでいる）
+  var cz = '液晶のほうが多い＝ATのあとにCZ（漢磨きチャレンジ・漢磨きバトル）を挟んでいる';
   if (!isNum(h1)) {
-    return { kind: 'pending', table: 'normal', diff: diff, title: '履歴を入れてください',
-      why: [lose, 'いちばん新しい履歴が浅い（15〜34G）なら駆け抜け後の可能性あり'] };
+    return r('pending', '履歴を入れてください', [cz, '1回前〜3回前を入れると、分かる場合がある']);
   }
-  if (h1 >= WIN_MIN) {
-    return { kind: 'normal', table: 'normal', diff: diff, title: '通常のAT後（途中で勝っている）',
-      why: [lose, 'ただし、いちばん新しい履歴が' + h1 + 'G（40G以上）＝途中のROUNDで勝っている'] };
+  var v = dc + h1 - lcd - CZ_MIN;
+  var calc = '現在 ＋ 1回前 − 液晶 − 13 ＝ ' + v + 'G（最後のボーナスの長さの目安）';
+  if (v < D_MIN) {
+    return r('unknown', '見分けられない台',
+      [cz, calc, '20G未満。CZを2回以上挟んだ台、または朝イチで液晶だけ前日のG数を引き継いだ台の可能性']);
   }
-  if (h1 < R1_MIN || h1 > R1_MAX) {
-    return { kind: 'unsure', table: 'normal', diff: diff, title: '迷う台',
-      why: [lose, 'いちばん新しい履歴が' + h1 + 'G。ROUND1の始まり（15〜34G）にも勝ち（40G以上）にも当てはまらない'] };
+  if (v > D_MAX) {
+    return r('unknown', '見分けられない台',
+      [cz, calc, '41G以上。CZが長引いたのか、勝って終わったのか区別できない']);
   }
-  if (!isNum(h2)) {
-    return { kind: 'pending', table: 'normal', diff: diff, title: '1つ下の履歴を入れてください',
-      why: [lose, 'いちばん新しい履歴が' + h1 + 'G＝ROUND1の始まりの形', '1つ下が深い履歴（CZ）なら駆け抜け後'] };
+  if (!isNum(h2) || !isNum(h3)) {
+    return r('pending', '2回前と3回前の履歴を入れてください', [cz, calc, '2回前が浅く（15〜35G）、3回前が深ければ駆け抜け後の形']);
   }
-  if (h2 >= WIN_MIN) {
-    // 2回前が「勝ったROUNDの長さ」だった場合に出ていたはずの枚数（対決と継続ジャッジの約30Gを引いて純増7枚/Gで概算）
-    var coins = Math.round(Math.max(0, h2 - ROUND_BASE) * 7 / 10) * 10;
-    if (h1 <= R1_ONLY_MAX) {
-      return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の可能性：高め',
-        why: [lose, '1回前が' + h1 + 'G。負けたROUND（24〜34G）より短いので、ROUNDの長さではなくROUND1の始まりと読める',
-              '2回前の' + h2 + 'GがCZ。ROUND1で負けて終わった＝天井599G+α'] };
-    }
-    if (h2 >= DEEP_CZ) {
-      return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の可能性：高め',
-        why: [lose, '1回前が' + h1 + 'G＝ROUND1の始まりの形',
-              '2回前が' + h2 + 'G。これが勝ったROUNDの長さだとすると、1回のROUNDで約' + coins.toLocaleString('ja-JP') + '枚出たことになり考えにくい＝CZと読める',
-              'ROUND1で負けて終わった＝天井599G+α'] };
-    }
-    return { kind: 'kakenuke', table: 'short', diff: diff, title: '駆け抜け後の候補（確定ではない）',
-      why: [lose, '1回前が' + h1 + 'G＝ROUND1の始まりの形',
-            '2回前の' + h2 + 'GがCZなら、ROUND1で負けて終わった＝天井599G+α',
-            '注意：' + h2 + 'Gが「勝ったROUNDの長さ」だと通常のAT後（勝ち→負け→負けで終わった形）。その場合は直前のATで約' + coins.toLocaleString('ja-JP') + '枚出ているはずなので、グラフがそのくらい伸びていなければ駆け抜け後と読める'] };
+  if (h2 >= E1_MIN && h2 <= E1_MAX && h3 > ROUND_MAX) {
+    return r('sus', v <= D_LOSE ? '怪しい（やや高め）' : '怪しい（どちらもありうる）',
+      [cz, calc, '2回前が' + h2 + 'G・3回前が' + h3 + 'G＝駆け抜け後の形',
+       'CZを挟んだ台は計算がずれやすいので、可能性が高いとは出さない']);
   }
-  return { kind: 'unsure', table: 'normal', diff: diff, title: '迷う台',
-    why: [lose, '浅い履歴が2つ続いている（' + h1 + 'G・' + h2 + 'G）。参考元に載っていない形'] };
+  if (h2 >= E1_MIN && h2 <= E1_MAX && h3 > D_MAX) {
+    return r('sus', '怪しい（どちらもありうる）',
+      [cz, calc, '3回前が' + h3 + 'G（41〜184G）。浅いCZ当選なのか、ATの途中なのか区別できない']);
+  }
+  return r('unknown', '見分けられない台', [cz, calc, '履歴が駆け抜け後の形（浅い→深い）になっていない']);
 }
 
 if (typeof module !== 'undefined') module.exports = { judge: judge };
 
 if (typeof document !== 'undefined') (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ['dc', 'lcd', 'h1', 'h2'];
+  var ids = ['dc', 'lcd', 'h1', 'h2', 'h3'];
 
   function val(id) { var v = $(id).value.trim(); return v === '' ? null : Number(v); }
   function el(tag, cls, text) {
@@ -246,7 +280,7 @@ if (typeof document !== 'undefined') (function () {
     var box = $('result');
     box.className = 'card';
     box.textContent = '';
-    var j = judge(dc, lcd, val('h1'), val('h2'));
+    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'));
     $('diff').textContent = '';
     if (!j) { box.appendChild(el('p', 'verdict', '①のG数を入れてください')); return; }
 
@@ -255,15 +289,17 @@ if (typeof document !== 'undefined') (function () {
     d.appendChild(el('b', null, Math.abs(j.diff) + 'G'));
     if (j.diff < 0) d.appendChild(document.createTextNode(' 多い'));
 
-    var ceil = CEILING[j.table];
+    var ceil = CEILING[j.kind === 'high' ? 'short' : 'normal'];
     var untilCeil = ceil - lcd;
     var over = untilCeil <= 0;
-    box.classList.add(j.kind === 'kakenuke' ? 'go' : j.kind === 'normal' ? 'wait' : 'warn');
+    box.classList.add(j.kind === 'high' ? 'go' : j.kind === 'sus' ? 'warn' : 'wait');
 
     box.appendChild(el('p', 'verdict', '判定'));
     box.appendChild(el('p', 'big', j.title));
     box.appendChild(el('p', 'table-line',
-      j.kind === 'kakenuke' ? '天井は599G+αに縮んでいる可能性' : '天井は999G+αの台として見る'));
+      j.kind === 'high' ? '天井は599G+αに縮んでいる可能性が高い'
+      : j.kind === 'sus' ? '599G+αかもしれない。打つなら999G+αの台として考える'
+      : '天井は999G+αの台として見る'));
 
     var ul = el('ul', 'why');
     j.why.forEach(function (w) { ul.appendChild(el('li', null, w)); });
@@ -286,7 +322,7 @@ if (typeof document !== 'undefined') (function () {
   document.querySelector('.examples').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var v = b.dataset.ex.split(',');
-    ids.forEach(function (id, i) { $(id).value = v[i]; });
+    ids.forEach(function (id, i) { $(id).value = v[i] || ''; });
     render();
     $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
