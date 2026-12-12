@@ -80,10 +80,60 @@
   details summary { font-weight: 700; color: var(--ink); padding: 4px 0; }
   details li { margin-bottom: 4px; }
   .src { font-size: 12px; color: var(--sub); margin-top: 14px; }
+  /* 冒頭の「まず確認」：帯を押すと開く。中は履歴の形の見本＋条件の箇条書き */
+  .card.guide-card { padding: 0; overflow: hidden; border: 2px solid #1f5fc4; }
+  .guide summary {
+    font-size: 16px; font-weight: 900; color: #fff; background: #1f5fc4;
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 13px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary::after { content: "＋"; color: #fff; font-size: 20px; line-height: 1; }
+  .guide[open] summary::after { content: "－"; }
+  .guide-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .guide-body .cap { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink); }
+  .strip { display: flex; gap: 6px; align-items: flex-start; }
+  .strip .bx { flex: 1; min-width: 0; text-align: center; }
+  .strip .bx i { display: block; font-style: normal; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  .strip .bx span { display: block; font-size: 11px; font-weight: 700; color: #fff; background: var(--head); padding: 3px 0; }
+  .strip .bx b { display: block; font-size: 20px; color: var(--ink); padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .strip .bx small { display: block; font-size: 11px; font-weight: 700; color: var(--sub); margin-top: 4px; line-height: 1.3; }
+  .strip .bx.lcdb span { background: #b45f00; }
+  .strip .bx.key i { border-color: var(--go); }
+  .strip .bx.key small { color: var(--go); }
+  .strip .gap { flex: 0 0 6px; }
+  .guide-body ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .guide-body li { font-size: 14px; font-weight: 700; color: var(--ink); padding-left: 1em; text-indent: -1em; margin: 0; }
+  .guide-body li::before { content: "▶"; color: var(--accent); font-size: 11px; margin-right: 4px; }
+  .guide-body li .ans { font-style: normal; font-weight: 900; color: var(--accent); }
+  .guide-body li small { display: block; font-size: 12px; font-weight: 500; color: var(--sub); text-indent: 0; }
 </style>
 <main>
   <h1>番長番付 駆け抜け判断</h1>
   <p class="lead">空き台のデータカウンタと液晶を見て、天井が599G+αに縮んでいるか（駆け抜け後か）を見分けます。言い切れない台は「怪しい」と出します。</p>
+
+  <section class="card guide-card">
+    <details class="guide">
+      <summary>ツールを使う前にまず確認！</summary>
+      <div class="guide-body">
+        <p class="cap">探すのはこの並び（左が新しい）</p>
+        <div class="strip" role="img" aria-label="液晶514、データカウンタの現在539、1回前32、2回前453の並び">
+          <div class="bx lcdb"><i><span>液晶</span><b>514</b></i><small>現在より<br>24〜32G少ない</small></div>
+          <div class="gap"></div>
+          <div class="bx"><i><span>現在</span><b>539</b></i></div>
+          <div class="bx key"><i><span>1回前</span><b>32</b></i><small>30G前後</small></div>
+          <div class="bx key"><i><span>2回前</span><b>453</b></i><small>深い数字</small></div>
+        </div>
+        <ul>
+          <li>「30G前後」のすぐ右に「185G以上」＋現在が液晶より24〜32G多い：<em class="ans">駆け抜け後の可能性 高い</em><small>打つ候補になるのはこの形だけ</small></li>
+          <li>同じ並びで、右の数字が100〜184G：<em class="ans">怪しい（やや高め）</em></li>
+          <li>液晶のほうが多い＋並びが1つ右にずれている：<em class="ans">怪しい</em><small>ATのあとにCZを挟んだ台。数字を入れて確かめる</small></li>
+          <li>現在が液晶より41G以上多い：<em class="ans">違う</em><small>最後に勝っている。履歴は見なくていい</small></li>
+          <li>1回前が41G以上：<em class="ans">たぶん違う</em><small>ATが続いていた形</small></li>
+        </ul>
+      </div>
+    </details>
+  </section>
 
   <div class="card">
     <h2>① いまのG数</h2>
@@ -124,23 +174,10 @@
     <h2>例で試す</h2>
     <div class="examples">
       <button type="button" data-ex="539,514,32,453,">例1 可能性高い</button>
-      <button type="button" data-ex="241,210,25,182,">例2 怪しい</button>
+      <button type="button" data-ex="230,200,28,120,">例2 怪しい</button>
       <button type="button" data-ex="263,170,74,27,">例3 違う</button>
-      <button type="button" data-ex="27,151,167,25,258">例4 CZを挟んだ台</button>
+      <button type="button" data-ex="63,150,130,28,400">例4 CZを挟んだ台</button>
     </div>
-  </div>
-
-  <div class="card">
-    <h2>ざっくり見分けるコツ</h2>
-    <ul class="why">
-      <li>データカウンタが液晶より24〜32G多い → 最後の対決は負け。ここが入口。</li>
-      <li>41G以上多い → 最後に勝っているので駆け抜け後ではない。</li>
-      <li>1回前が30G前後の浅い数字で、2回前が185G以上の深い数字 → 駆け抜け後の可能性が高い形。</li>
-      <li>2回前が100〜184G → 怪しい（やや高め）。41〜99G → 怪しい（どちらもありうる）。</li>
-      <li>1回前が41G以上 → ATが続いていた形なので、たぶん違う。</li>
-      <li>ズレが23G以下・液晶のほうが多い台は、ATのあとにCZを挟んでいる。出ても「怪しい」まで。</li>
-      <li>「可能性高い」以外は、天井999G+αの台として考える。</li>
-    </ul>
   </div>
 
   <div class="card">
