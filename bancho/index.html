@@ -43,15 +43,15 @@
   .row:last-child { margin-bottom: 0; }
   .row label { flex: 1; font-size: 15px; font-weight: 600; }
   .row label small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
-  input[type=number] {
+  input.num {
     width: 104px; font-size: 22px; font-weight: 700; text-align: right; padding: 8px 10px;
     border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  input[type=number]:focus { outline: none; border-color: var(--accent); }
-  .chk { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; }
-  .chk input { width: 22px; height: 22px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--accent); }
-  .chk small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
+  input.num:focus { outline: none; border-color: var(--accent); }
+  .pay { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; font-weight: 700; color: var(--sub); }
+  .pay input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+  .paynote { margin: -4px 0 10px; font-size: 12px; color: var(--sub); }
   .seg { display: flex; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button {
     font-size: 15px; font-weight: 700; padding: 8px 14px; border: 0; background: var(--bg); color: var(--sub);
@@ -143,30 +143,33 @@
     <h2>① いまのG数</h2>
     <div class="row">
       <label for="dc">データカウンタの現在G</label>
-      <input id="dc" type="number" inputmode="numeric" min="0" max="2000">
+      <input id="dc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
     </div>
     <div class="row">
       <label for="lcd">液晶のG数<small>AT間のG数</small></label>
-      <input id="lcd" type="number" inputmode="numeric" min="0" max="2000">
+      <input id="lcd" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
     </div>
     <p class="diff" id="diff"></p>
   </div>
 
   <div class="card">
     <h2>② 履歴（スタートのG数）※「現在」の数字は入れない</h2>
+    <p class="paynote">出玉が見られる店だけ：9枚以上の出玉が付いている履歴は「9枚〜」にチェック</p>
     <div class="row">
       <label for="h1">1回前の履歴<small>「現在」のすぐ隣</small></label>
-      <input id="h1" type="number" inputmode="numeric" min="0" max="2000">
+      <label class="pay" title="この履歴に9枚以上の出玉が付いている"><input id="pay1" type="checkbox"><span>9枚〜</span></label>
+      <input id="h1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
     </div>
     <div class="row">
       <label for="h2">2回前の履歴<small>1回前のもう1つ隣</small></label>
-      <input id="h2" type="number" inputmode="numeric" min="0" max="2000">
+      <label class="pay" title="この履歴に9枚以上の出玉が付いている"><input id="pay2" type="checkbox"><span>9枚〜</span></label>
+      <input id="h2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
     </div>
     <div class="row">
       <label for="h3">3回前の履歴<small>液晶のほうが多い台だけ使う</small></label>
-      <input id="h3" type="number" inputmode="numeric" min="0" max="2000">
+      <label class="pay" title="この履歴に9枚以上の出玉が付いている"><input id="pay3" type="checkbox"><span>9枚〜</span></label>
+      <input id="h3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
     </div>
-    <label class="chk"><input id="pay" type="checkbox"><span>深い数字の履歴に、9枚以上の出玉が付いている<small>出玉が見られる店だけ。ふつうは2回前、液晶のほうが多い台は3回前を見る</small></span></label>
   </div>
 
   <div class="card" id="result">
@@ -199,10 +202,11 @@ function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
 // 判定の本体。kind: high（可能性高い）/ sus（怪しい）/ no（違う・たぶん違う）/ unknown（見分けられない）/ pending（入力待ち）
 function judge(dc, lcd, h1, h2, h3, pay) {
+  pay = pay || {};
   if (!isNum(dc) || !isNum(lcd)) return null;
   var diff = dc - lcd;
   function r(kind, title, why) { return { kind: kind, diff: diff, title: title, why: why }; }
-  var PAY = '深い数字の履歴に9枚以上の出玉が付いている＝CZではなく、ATの途中のボーナスと読める';
+  function payWhy(n) { return n + '回前の履歴に9枚以上の出玉が付いている＝CZではなく、ATの途中のボーナスと読める'; }
   var HIGH = '駆け抜け後の可能性：高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
 
   if (diff >= D_MIN) {
@@ -240,8 +244,8 @@ function judge(dc, lcd, h1, h2, h3, pay) {
     if (!isNum(h2)) {
       return r('pending', '2回前の履歴を入れてください', [last, first, '2回前が深い（100G以上・できれば185G以上）なら駆け抜け後の形']);
     }
-    if (pay && h2 > D_MAX) {
-      return r('no', 'たぶん違う', [last, first, PAY, 'ATが続いていた形。途中で勝っている可能性が高い']);
+    if (pay.p2 && h2 > D_MAX) {
+      return r('no', 'たぶん違う', [last, first, payWhy(2), 'ATが続いていた形。途中で勝っている可能性が高い']);
     }
     if (h2 >= MID) {
       var deep = h2 >= DEEP
@@ -267,6 +271,10 @@ function judge(dc, lcd, h1, h2, h3, pay) {
   if (!isNum(h1)) {
     return r('pending', '履歴を入れてください', [cz, '1回前〜3回前を入れると、分かる場合がある']);
   }
+  if (pay.p1) {
+    return r('unknown', '見分けられない台',
+      [cz, '1回前の履歴に9枚以上の出玉が付いている＝CZではなくボーナスと読める。ズレの小ささと合わない形']);
+  }
   var v = dc + h1 - lcd - CZ_LEN;
   var calc = '現在 ＋ 1回前 − 液晶 − 12 ＝ ' + v + 'G（ATが終わる前の最後のズレの目安）';
   if (v < D_MIN) {
@@ -280,8 +288,8 @@ function judge(dc, lcd, h1, h2, h3, pay) {
   if (!isNum(h2) || !isNum(h3)) {
     return r('pending', '2回前と3回前の履歴を入れてください', [cz, calc, '2回前が浅く（30G前後）、3回前が深ければ駆け抜け後の形']);
   }
-  if (pay && h2 >= E1_MIN && h2 <= E1_MAX && h3 > D_MAX) {
-    return r('no', 'たぶん違う', [cz, calc, PAY, 'ATが続いていた形。途中で勝っている可能性が高い']);
+  if (pay.p3 && h2 >= E1_MIN && h2 <= E1_MAX && h3 > D_MAX) {
+    return r('no', 'たぶん違う', [cz, calc, payWhy(3), 'ATが続いていた形。途中で勝っている可能性が高い']);
   }
   if (h2 >= E1_MIN && h2 <= E1_MAX && h3 >= MID) {
     var shape = '2回前が' + h2 + 'G・3回前が' + h3 + 'G＝駆け抜け後の形';
@@ -315,7 +323,7 @@ if (typeof document !== 'undefined') (function () {
     var box = $('result');
     box.className = 'card';
     box.textContent = '';
-    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), $('pay').checked);
+    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), { p1: $('pay1').checked, p2: $('pay2').checked, p3: $('pay3').checked });
     $('diff').textContent = '';
     if (!j) { box.appendChild(el('p', 'verdict', '①のG数を入れてください')); return; }
 
@@ -350,17 +358,24 @@ if (typeof document !== 'undefined') (function () {
   }
 
   ids.forEach(function (id) { $(id).addEventListener('input', render); });
-  $('pay').addEventListener('change', render);
+  var pays = ['pay1', 'pay2', 'pay3'];
+  pays.forEach(function (id) { $(id).addEventListener('change', render); });
+  // 数字が入っている欄をタップしたら、カーソルを右はじに置く（打ち直しやすくするため）
+  function caretEnd(e) { var t = e.target; setTimeout(function () { try { var n = t.value.length; t.setSelectionRange(n, n); } catch (err) {} }, 0); }
+  ids.forEach(function (id) {
+    $(id).addEventListener('focus', caretEnd); $(id).addEventListener('click', caretEnd);
+    $(id).addEventListener('input', function (e) { var c = e.target.value.replace(/[^0-9]/g, ''); if (c !== e.target.value) { e.target.value = c; render(); } });
+  });
   $('clear').addEventListener('click', function () {
     ids.forEach(function (id) { $(id).value = ''; });
-    $('pay').checked = false;
+    pays.forEach(function (id) { $(id).checked = false; });
     render(); $('dc').focus();
   });
   document.querySelector('.examples').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var v = b.dataset.ex.split(',');
     ids.forEach(function (id, i) { $(id).value = v[i] || ''; });
-    $('pay').checked = false;
+    pays.forEach(function (id) { $(id).checked = false; });
     render();
     $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
