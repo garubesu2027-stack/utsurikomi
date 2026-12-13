@@ -49,6 +49,9 @@
     font-variant-numeric: tabular-nums;
   }
   input[type=number]:focus { outline: none; border-color: var(--accent); }
+  .chk { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; }
+  .chk input { width: 22px; height: 22px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--accent); }
+  .chk small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
   .seg { display: flex; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button {
     font-size: 15px; font-weight: 700; padding: 8px 14px; border: 0; background: var(--bg); color: var(--sub);
@@ -162,6 +165,7 @@
       <label for="h3">3回前の履歴<small>液晶のほうが多い台だけ使う</small></label>
       <input id="h3" type="number" inputmode="numeric" min="0" max="2000">
     </div>
+    <label class="chk"><input id="pay" type="checkbox"><span>深い数字の履歴に、9枚以上の出玉が付いている<small>出玉が見られる店だけ。ふつうは2回前、液晶のほうが多い台は3回前を見る</small></span></label>
   </div>
 
   <div class="card" id="result">
@@ -193,10 +197,11 @@ var D_MIN = 24, D_SURE = 32, D_LOSE = 34, D_MAX = 40, E1_MIN = 15, E1_MAX = 35, 
 function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
 // 判定の本体。kind: high（可能性高い）/ sus（怪しい）/ no（違う・たぶん違う）/ unknown（見分けられない）/ pending（入力待ち）
-function judge(dc, lcd, h1, h2, h3) {
+function judge(dc, lcd, h1, h2, h3, pay) {
   if (!isNum(dc) || !isNum(lcd)) return null;
   var diff = dc - lcd;
   function r(kind, title, why) { return { kind: kind, diff: diff, title: title, why: why }; }
+  var PAY = '深い数字の履歴に9枚以上の出玉が付いている＝CZではなく、ATの途中のボーナスと読める';
   var HIGH = '駆け抜け後の可能性：高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
 
   if (diff >= D_MIN) {
@@ -233,6 +238,9 @@ function judge(dc, lcd, h1, h2, h3) {
     var first = '1回前が' + h1 + 'G＝CZ開始から最初の対決結果までの形';
     if (!isNum(h2)) {
       return r('pending', '2回前の履歴を入れてください', [last, first, '2回前が深い（100G以上・できれば185G以上）なら駆け抜け後の形']);
+    }
+    if (pay && h2 > D_MAX) {
+      return r('no', 'たぶん違う', [last, first, PAY, 'ATが続いていた形。途中で勝っている可能性が高い']);
     }
     if (h2 >= MID) {
       var deep = h2 >= DEEP
@@ -271,6 +279,9 @@ function judge(dc, lcd, h1, h2, h3) {
   if (!isNum(h2) || !isNum(h3)) {
     return r('pending', '2回前と3回前の履歴を入れてください', [cz, calc, '2回前が浅く（30G前後）、3回前が深ければ駆け抜け後の形']);
   }
+  if (pay && h2 >= E1_MIN && h2 <= E1_MAX && h3 > D_MAX) {
+    return r('no', 'たぶん違う', [cz, calc, PAY, 'ATが続いていた形。途中で勝っている可能性が高い']);
+  }
   if (h2 >= E1_MIN && h2 <= E1_MAX && h3 >= MID) {
     var shape = '2回前が' + h2 + 'G・3回前が' + h3 + 'G＝駆け抜け後の形';
     var note = 'CZを挟んだ台は計算がずれやすいので、可能性が高いとは出さない';
@@ -303,7 +314,7 @@ if (typeof document !== 'undefined') (function () {
     var box = $('result');
     box.className = 'card';
     box.textContent = '';
-    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'));
+    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), $('pay').checked);
     $('diff').textContent = '';
     if (!j) { box.appendChild(el('p', 'verdict', '①のG数を入れてください')); return; }
 
@@ -338,14 +349,17 @@ if (typeof document !== 'undefined') (function () {
   }
 
   ids.forEach(function (id) { $(id).addEventListener('input', render); });
+  $('pay').addEventListener('change', render);
   $('clear').addEventListener('click', function () {
     ids.forEach(function (id) { $(id).value = ''; });
+    $('pay').checked = false;
     render(); $('dc').focus();
   });
   document.querySelector('.examples').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var v = b.dataset.ex.split(',');
     ids.forEach(function (id, i) { $(id).value = v[i] || ''; });
+    $('pay').checked = false;
     render();
     $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
