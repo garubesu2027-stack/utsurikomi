@@ -50,7 +50,6 @@
   }
   input.num:focus { outline: none; border-color: var(--accent); }
   input.pay { flex: 0 0 auto; width: 26px; height: 26px; margin: 0; accent-color: var(--accent); }
-  .paynote { margin: -4px 0 10px; font-size: 12px; color: var(--sub); }
   .seg { display: flex; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button {
     font-size: 15px; font-weight: 700; padding: 8px 14px; border: 0; background: var(--bg); color: var(--sub);
@@ -132,6 +131,7 @@
           <li>液晶のほうが多い＋並びが1つ右にずれている：<em class="ans">怪しい</em><small>ATのあとにCZを挟んだ台。数字を入れて確かめる</small></li>
           <li>現在が液晶より41G以上多い：<em class="ans">違う</em><small>最後に勝っている。履歴は見なくていい</small></li>
           <li>1回前が41G以上：<em class="ans">たぶん違う</em><small>ATが続いていた形</small></li>
+          <li>グラフで、今のハマりの直前に500枚以上の山がある：<em class="ans">違う</em><small>ATのどこかで勝っている。見るのは今のハマりのすぐ手前の山だけ。それより前の山は数えない</small></li>
           <li>確かめ算：「可能性 高い」と出たら、液晶の左下のポイントも見る。左上のG数より少なければ<em class="ans">見送り</em><small>ATのあとは左上も左下も0から始まり、ポイントのほうが速く進む。左下が少ないのは、ATのあとにCZを挟んだ台</small></li>
         </ul>
       </div>
@@ -153,21 +153,25 @@
 
   <div class="card">
     <h2>② 履歴（スタートのG数）※「現在」の数字は入れない</h2>
-    <p class="paynote">9枚以上の出玉が付いている履歴は、右のボックスにチェックを入れてください（出玉が見られる店だけ）</p>
     <div class="row">
       <label for="h1">1回前の履歴<small>「現在」のすぐ隣</small></label>
       <input id="h1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
-      <input id="pay1" class="pay" type="checkbox" aria-label="1回前の履歴に9枚以上の出玉が付いている">
     </div>
     <div class="row">
       <label for="h2">2回前の履歴<small>1回前のもう1つ隣</small></label>
       <input id="h2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
-      <input id="pay2" class="pay" type="checkbox" aria-label="2回前の履歴に9枚以上の出玉が付いている">
     </div>
     <div class="row">
       <label for="h3">3回前の履歴<small>液晶のほうが多い台だけ使う</small></label>
       <input id="h3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" class="num">
-      <input id="pay3" class="pay" type="checkbox" aria-label="3回前の履歴に9枚以上の出玉が付いている">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ グラフ（見られるときだけ）</h2>
+    <div class="row">
+      <label for="big">今のハマりの直前に500枚以上出ている<small>見るのは今のハマりのすぐ手前の山。それより前の山は数えない</small></label>
+      <input id="big" class="pay" type="checkbox">
     </div>
   </div>
 
@@ -200,12 +204,18 @@ var D_MIN = 24, D_SURE = 32, D_LOSE = 34, D_MAX = 40, E1_MIN = 15, E1_MAX = 35, 
 function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
 // 判定の本体。kind: high（可能性高い）/ sus（怪しい）/ no（違う・たぶん違う）/ unknown（見分けられない）/ pending（入力待ち）
-function judge(dc, lcd, h1, h2, h3, pay) {
-  pay = pay || {};
+// big: グラフで、今のハマりの直前に500枚以上の山がある（使う人がチェックを入れる）
+function judge(dc, lcd, h1, h2, h3, big) {
   if (!isNum(dc) || !isNum(lcd)) return null;
   var diff = dc - lcd;
   function r(kind, title, why) { return { kind: kind, diff: diff, title: title, why: why }; }
-  function payWhy(n) { return n + '回前の履歴に9枚以上の出玉が付いている＝CZではなく、ATの途中のボーナスと読める'; }
+  // 負けだけのATは1回70枚。500枚以上の山は、どこかで勝った（＝短縮しない）と読む
+  if (big) {
+    return r('no', '駆け抜け後ではない',
+      ['今のハマりの直前に500枚以上出ている＝ATのどこかで対決に勝っている',
+       '見るのは今のハマりのすぐ手前の山。それより前の山を数えていないか確かめる',
+       '上位ATのあと・設定変更のあとの台は別（このツールでは分からない）']);
+  }
   var HIGH = '駆け抜け後の可能性：高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
 
   if (diff >= D_MIN) {
@@ -243,9 +253,6 @@ function judge(dc, lcd, h1, h2, h3, pay) {
     if (!isNum(h2)) {
       return r('pending', '2回前の履歴を入れてください', [last, first, '2回前が深い（100G以上・できれば185G以上）なら駆け抜け後の形']);
     }
-    if (pay.p2 && h2 > D_MAX) {
-      return r('no', 'たぶん違う', [last, first, payWhy(2), 'ATが続いていた形。途中で勝っている可能性が高い']);
-    }
     if (h2 >= MID) {
       var deep = h2 >= DEEP
         ? '2回前が' + h2 + 'G（185G以上）＝ATの途中とは考えにくく、CZに当たったG数と読める'
@@ -270,10 +277,6 @@ function judge(dc, lcd, h1, h2, h3, pay) {
   if (!isNum(h1)) {
     return r('pending', '履歴を入れてください', [cz, '1回前〜3回前を入れると、分かる場合がある']);
   }
-  if (pay.p1) {
-    return r('unknown', '見分けられない台',
-      [cz, '1回前の履歴に9枚以上の出玉が付いている＝CZではなくボーナスと読める。ズレの小ささと合わない形']);
-  }
   var v = dc + h1 - lcd - CZ_LEN;
   var calc = '現在 ＋ 1回前 − 液晶 − 12 ＝ ' + v + 'G（ATが終わる前の最後のズレの目安）';
   if (v < D_MIN) {
@@ -286,9 +289,6 @@ function judge(dc, lcd, h1, h2, h3, pay) {
   }
   if (!isNum(h2) || !isNum(h3)) {
     return r('pending', '2回前と3回前の履歴を入れてください', [cz, calc, '2回前が浅く（30G前後）、3回前が深ければ駆け抜け後の形']);
-  }
-  if (pay.p3 && h2 >= E1_MIN && h2 <= E1_MAX && h3 > D_MAX) {
-    return r('no', 'たぶん違う', [cz, calc, payWhy(3), 'ATが続いていた形。途中で勝っている可能性が高い']);
   }
   if (h2 >= E1_MIN && h2 <= E1_MAX && h3 >= MID) {
     var shape = '2回前が' + h2 + 'G・3回前が' + h3 + 'G＝駆け抜け後の形';
@@ -322,7 +322,7 @@ if (typeof document !== 'undefined') (function () {
     var box = $('result');
     box.className = 'card';
     box.textContent = '';
-    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), { p1: $('pay1').checked, p2: $('pay2').checked, p3: $('pay3').checked });
+    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), $('big').checked);
     $('diff').textContent = '';
     if (!j) { box.appendChild(el('p', 'verdict', '①のG数を入れてください')); return; }
 
@@ -357,7 +357,7 @@ if (typeof document !== 'undefined') (function () {
   }
 
   ids.forEach(function (id) { $(id).addEventListener('input', render); });
-  var pays = ['pay1', 'pay2', 'pay3'];
+  var pays = ['big'];
   pays.forEach(function (id) { $(id).addEventListener('change', render); });
   // 数字が入っている欄をタップしたら、カーソルを右はじに置く（打ち直しやすくするため）
   function caretEnd(e) { var t = e.target; setTimeout(function () { try { var n = t.value.length; t.setSelectionRange(n, n); } catch (err) {} }, 0); }
