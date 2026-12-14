@@ -65,6 +65,7 @@
   #result.warn { border-color: var(--warn); background: var(--warn-bg); }
   .verdict { font-size: 13px; font-weight: 700; color: var(--sub); margin: 0; }
   .big { font-size: clamp(20px, 6.6vw, 30px); font-weight: 800; margin: 2px 0 6px; line-height: 1.25; }
+  .big.long { font-size: clamp(17px, 5.5vw, 25px); }
   .go .big { color: var(--go); } .wait .big { color: var(--wait); } .warn .big { color: var(--warn); }
   .table-line { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
   ul.why { margin: 0; padding-left: 20px; font-size: 14px; }
@@ -291,7 +292,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
     }
     var first = '1回前が' + h1 + 'G＝CZ開始から最初の対決結果までの形';
     if (!isNum(h2)) {
-      return r('pending', '2回前の履歴を入れてください', [last, first, '2回前が深い（100G以上・できれば185G以上）なら駆け抜け後の形']);
+      return r('pending', '2回前を入れてください', [last, first, '2回前が深い（100G以上・できれば185G以上）なら駆け抜け後の形']);
     }
     if (h2 >= MID) {
       var deep = h2 >= DEEP
@@ -309,7 +310,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
     if (diff <= D_SURE && h2 >= E1_MIN) {
       // 30G前後が2つ続く＝負けが2回続いて終わった形かもしれない。3回前が深ければ「怪しい」まで上げる
       var two = '1回前が' + h1 + 'G・2回前が' + h2 + 'G＝30G前後が2つ続く。負けが2回続いて終わった形の可能性';
-      if (!isNum(h3)) return r('pending', '3回前の履歴を入れてください', [last, two, '3回前が深い（100G以上）なら「怪しい」、浅ければ「たぶん違う」']);
+      if (!isNum(h3)) return r('pending', '3回前を入れてください', [last, two, '3回前が深い（100G以上）なら「怪しい」、浅ければ「たぶん違う」']);
       if (h3 >= MID) {
         return r('sus', SUS_M,
           [last, two, '3回前が' + h3 + 'G（100G以上）＝CZに当たったG数と読める',
@@ -338,7 +339,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
       [cz, calc, '41G以上。CZが長引いたのか、勝って終わったのか区別できない']);
   }
   if (!isNum(h2) || !isNum(h3)) {
-    return r('pending', '2回前と3回前の履歴を入れてください', [cz, calc, '2回前が浅く（30G前後）、3回前が深ければ駆け抜け後の形']);
+    return r('pending', '2・3回前を入れてください', [cz, calc, '2回前が浅く（30G前後）、3回前が深ければ駆け抜け後の形']);
   }
   if (h2 >= E1_MIN && h2 <= E1_MAX && h3 >= MID) {
     var shape = '2回前が' + h2 + 'G・3回前が' + h3 + 'G＝駆け抜け後の形';
@@ -387,7 +388,7 @@ if (typeof document !== 'undefined') (function () {
     box.classList.add(j.kind === 'high' ? 'go' : j.kind === 'sus' ? 'warn' : 'wait');
 
     box.appendChild(el('p', 'verdict', '判定'));
-    box.appendChild(el('p', 'big', j.title));
+    box.appendChild(el('p', j.title.length > 12 ? 'big long' : 'big', j.title));
     box.appendChild(el('p', 'table-line',
       j.kind === 'high' ? '天井は599G+αに縮んでいる可能性が高い'
       : j.kind === 'sus' ? '599G+αかもしれない。打つなら999G+αの台として考える'
