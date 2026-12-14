@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
-<title>番長番付 駆け抜け判断</title>
+<title>番長番付 駆け抜け判別ツール</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* 1列のカードを縦に並べる。上から入力→判定→メモの順 */
@@ -36,6 +36,8 @@
   main { max-width: 560px; margin: 0 auto; padding-block: 16px 48px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   h1 { font-size: 20px; margin: 4px 0 2px; }
+  .byline { margin: 0 0 6px; font-size: 13px; }
+  .byline a { color: var(--accent); font-weight: 700; text-decoration: none; }
   .lead { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
   .card h2 { font-size: 14px; margin: 0 0 10px; color: var(--sub); font-weight: 700; }
@@ -100,16 +102,17 @@
   .strip .bx span { display: block; font-size: 12px; font-weight: 700; color: #fff; background: var(--head); padding: 3px 0; }
   .strip .bx b { display: block; font-size: 22px; color: var(--ink); padding: 6px 0; font-variant-numeric: tabular-nums; }
   .strip .bx small { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin-top: 5px; line-height: 1.3; }
-  .strip .bx.lcdb span { background: #b45f00; }
-  .strip .bx.key i { border-color: var(--go); }
-  .strip .bx.key small { color: var(--go); }
+  .strip { --p1: #7b3fa0; --p2: #b45f00; --p3: #1f5fc4; }
+  .strip .bx.p3 span { background: var(--p3); } .strip .bx.p3 i { border-color: var(--p3); } .strip .bx.p3 small { color: var(--p3); }
+  .strip .bx.p1 span { background: var(--p1); } .strip .bx.p1 i { border-color: var(--p1); } .strip .bx.p1 small { color: var(--p1); }
+  .strip .bx.p2 span { background: var(--p2); } .strip .bx.p2 i { border-color: var(--p2); } .strip .bx.p2 small { color: var(--p2); }
   .strip .gap { flex: 0 0 6px; }
   /* 判定ごとの箱。見出しの色で判定が分かるようにする */
   .grp { border: 2px solid var(--gc); border-radius: 10px; overflow: hidden; }
   .grp h3 { margin: 0; padding: 9px 12px; font-size: 17px; font-weight: 900; color: #fff; background: var(--gc);
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
   .grp h3 small { font-size: 13px; font-weight: 600; opacity: .92; }
-  .grp.g-go { --gc: #0f7a3d; } .grp.g-sus { --gc: #a86a00; } .grp.g-no { --gc: #5b6272; } .grp.g-chk { --gc: #1f5fc4; }
+  .grp.g-go { --gc: #0f7a3d; } .grp.g-sus { --gc: #a86a00; } .grp.g-no { --gc: #c62828; } .grp.g-chk { --gc: #1f5fc4; }
   .grp ul { margin: 0; padding: 14px 14px 14px 16px; list-style: none; display: flex; flex-direction: column; gap: 14px; }
   .grp li { font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--ink); padding-left: 1.1em; text-indent: -1.1em; margin: 0; }
   .grp li::before { content: "●"; color: var(--gc); font-size: 10px; margin-right: 6px; vertical-align: 2px; }
@@ -118,8 +121,9 @@
   .gnote b { color: var(--ink); }
 </style>
 <main>
-  <h1>番長番付 駆け抜け判断</h1>
-  <p class="lead">空き台のデータカウンタと液晶を見て、天井が599G+αに縮んでいるか（駆け抜け後か）を見分けます。言い切れない台は「怪しい」と出します。</p>
+  <h1>番長番付 駆け抜け判別ツール</h1>
+  <p class="byline"><a href="https://hetakuso-super.com/">by かめとうさぎのパチスロブログ</a></p>
+  <p class="lead">空き台のデータカウンタと液晶を見て、天井が短縮されているか（駆け抜け後か）を見分けます。言い切れない台は「怪しい」と出します。</p>
 
   <section class="card guide-card">
     <details class="guide">
@@ -127,27 +131,19 @@
       <div class="guide-body">
         <p class="cap">探すのはこの並び（左が新しい）</p>
         <div class="strip" role="img" aria-label="液晶203、データカウンタの現在230、1回前28、2回前375の並び">
-          <div class="bx lcdb"><i><span>液晶</span><b>203</b></i><small>現在との差<br>24〜32G</small></div>
+          <div class="bx p1"><i><span>液晶</span><b>203</b></i><small>現在との差<br>24〜32G</small></div>
           <div class="gap"></div>
-          <div class="bx"><i><span>現在</span><b>230</b></i></div>
-          <div class="bx key"><i><span>1回前</span><b>28</b></i><small>30G前後</small></div>
-          <div class="bx key"><i><span>2回前</span><b>375</b></i><small>深い数字</small></div>
+          <div class="bx p3"><i><span>現在</span><b>230</b></i></div>
+          <div class="bx p2"><i><span>1回前</span><b>28</b></i><small>30G前後</small></div>
+          <div class="bx p2"><i><span>2回前</span><b>375</b></i><small>深い数字</small></div>
         </div>
 
         <div class="grp g-go">
-          <h3>可能性 高い<small>打つ候補はこの形だけ</small></h3>
+          <h3>可能性が高い<small>打つ候補はこの形だけ</small></h3>
           <ul>
-            <li>「30G前後」のすぐ右が185G以上</li>
+            <li>1回前が30G前後</li>
+            <li>2回前が185G以上</li>
             <li>現在が液晶より24〜32G多い</li>
-          </ul>
-        </div>
-
-        <div class="grp g-sus">
-          <h3>怪しい<small>数字を入れて確かめる</small></h3>
-          <ul>
-            <li>右の数字が100〜184G</li>
-            <li>「30G前後」が2つ続いて、その奥が深い</li>
-            <li>液晶のほうが多い<small>ATのあとにCZを挟んだ台</small></li>
           </ul>
         </div>
 
@@ -156,7 +152,16 @@
           <ul>
             <li>現在が液晶より41G以上多い</li>
             <li>1回前が41G以上</li>
-            <li>グラフで、今のハマりの直前に500枚以上の山がある</li>
+            <li>グラフの直前の山が500枚以上</li>
+          </ul>
+        </div>
+
+        <div class="grp g-sus">
+          <h3>怪しい<small>数字を入れて確かめる</small></h3>
+          <ul>
+            <li>2回前が100〜184G</li>
+            <li>1・2回前が30G前後、3回前が深い</li>
+            <li>液晶のほうが多い<small>ATのあとにCZを挟んだ台</small></li>
           </ul>
         </div>
 
@@ -218,7 +223,7 @@
   <div class="card">
     <h2>例で試す</h2>
     <div class="examples">
-      <button type="button" data-ex="230,203,28,375,">例1 可能性高い</button>
+      <button type="button" data-ex="230,203,28,375,">例1 可能性が高い</button>
       <button type="button" data-ex="230,200,28,120,">例2 怪しい</button>
       <button type="button" data-ex="263,170,74,27,">例3 違う</button>
       <button type="button" data-ex="63,150,130,28,400">例4 CZを挟んだ台</button>
@@ -226,7 +231,8 @@
   </div>
 
   <div class="card">
-    <p class="src">見分け方の参考：ヲ猿さんのnote「【スマスロ番長番付】駆け抜け判別ツール」（2026-12-11）、スロパチ期待値ノートの押忍！番長番付の記事。どの線も目安で、確定ではありません。上位ATのあと・設定変更のあとの台は、このツールでは分かりません。</p>
+    <p class="src">参考：ヲ猿さんのnote／スロパチ期待値ノート</p>
+    <p class="src">すべてのデータカウンタに対応しているわけではありません。判定は目安です。結果について責任は負えません。</p>
   </div>
 </main>
 
@@ -250,7 +256,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
        '見るのは今のハマりのすぐ手前の山。それより前の山を数えていないか確かめる',
        '上位ATのあと・設定変更のあとの台は別（このツールでは分からない）']);
   }
-  var HIGH = '駆け抜け後の可能性：高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
+  var HIGH = '駆け抜け後の可能性が高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
 
   if (diff >= D_MIN) {
     // ATのあとにCZを挟んでいない形
