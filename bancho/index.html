@@ -411,8 +411,10 @@ if (typeof document !== 'undefined') (function () {
     if (j.g3 || j.kind === 'sus' || graph === 'big') {
       var g = el('div', 'gbox');
       g.appendChild(el('p', 'gtitle', 'グラフを確認'));
-      g.appendChild(el('p', 'gq', '今のハマりのすぐ手前に500枚以上の山はありますか？'));
-      g.appendChild(el('p', 'gq2', '※グラフの1目盛りが何枚かを先に確かめる（500枚とは限らない）'));
+      g.appendChild(el('p', 'gq', 'ハマりの直前に500枚以上の山はある？'));
+      var gq2 = el('p', 'gq2', '※グラフの1目盛りが何枚かを先に確かめる');
+      gq2.appendChild(document.createElement('br')); gq2.appendChild(document.createTextNode('（500枚とは限らない）'));
+      g.appendChild(gq2);
       var bs = el('div', 'gbtns');
       var opts = (j.g3 || (graph === 'big' && lastG3)) ? [['none', '山は無い'], ['big', '500枚以上の山がある'], ['na', 'グラフが見られない']] : [['big', '500枚以上の山がある']];
       opts.forEach(function (o) {
