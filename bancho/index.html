@@ -121,6 +121,12 @@
   .grp li { font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--ink); padding-left: 1.1em; text-indent: -1.1em; margin: 0; }
   .grp li::before { content: "●"; color: var(--gc); font-size: 10px; margin-right: 6px; vertical-align: 2px; }
   .grp li small { display: block; font-size: 14px; font-weight: 500; color: var(--sub); text-indent: 0; margin-top: 2px; }
+  .gbox { margin: 12px 0 2px; padding: 10px 12px; background: var(--card); border: 2px solid var(--accent); border-radius: 10px; }
+  .gtitle { margin: 0 0 2px; font-weight: 800; color: var(--accent); font-size: 15px; }
+  .gq { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+  .gbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gbtns button { flex: 1 1 auto; padding: 10px 12px; font-size: 15px; font-weight: 700; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--accent); }
+  .gbtns button.on { background: var(--accent); color: var(--card); }
   .gnote { margin: 0; font-size: 13px; color: var(--sub); line-height: 1.6; }
   .gnote b { color: var(--ink); }
 </style>
@@ -209,15 +215,6 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>③ グラフ（ニセモノを落とす用・見られるときだけ）</h2>
-    <div class="row">
-      <label for="big">今のハマりの直前に500枚以上出ている<small>見るのは今のハマりのすぐ手前の山。それより前の山は数えない</small></label>
-      <input id="big" class="pay" type="checkbox">
-    </div>
-    <p class="gnote"><b>先にグラフの目盛りの数字を見る</b>（1目盛りが500枚とは限らない）。山が無くても、駆け抜け後とは限りません。</p>
-  </div>
-
   <div class="card" id="result">
     <p class="verdict" id="verdict">①のG数を入れてください</p>
   </div>
@@ -252,9 +249,9 @@ function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 function judge(dc, lcd, h1, h2, h3, big) {
   if (!isNum(dc) || !isNum(lcd)) return null;
   var diff = dc - lcd;
-  function r(kind, title, why) { return { kind: kind, diff: diff, title: title, why: why }; }
+  function r(kind, title, why, g3) { return { kind: kind, diff: diff, title: title, why: why, g3: !!g3 }; }
   // 負けだけのATは1回70枚。500枚以上の山は、どこかで勝った（＝短縮しない）と読む
-  if (big) {
+  if (big === 'big') {
     return r('no', '駆け抜け後ではない',
       ['今のハマりの直前に500枚以上出ている＝ATのどこかで対決に勝っている',
        '見るのは今のハマりのすぐ手前の山。それより前の山を数えていないか確かめる',
@@ -303,7 +300,11 @@ function judge(dc, lcd, h1, h2, h3, big) {
         : '2回前が' + h2 + 'G（100〜184G）＝CZに当たったG数の可能性が高い。大きく上乗せしたROUNDの可能性も残る';
       if (diff > D_LOSE) return r('sus', SUS_M, [last, first, deep]);
       if (diff > D_SURE) return r('sus', SUS_H, [last, first, deep]);
-      if (h2 >= DEEP) return r('high', HIGH, [last, first, deep, '最初の対決で負けて終わった形。確定ではない']);
+      if (h2 >= DEEP) {
+        if (big === 'none') return r('high', HIGH, [last, first, deep, 'グラフの直前に500枚以上の山が無い', '最初の対決で負けて終わった形。確定ではない'], true);
+        if (big === 'na') return r('sus', SUS_H, [last, first, deep, 'グラフを確かめていないので、高いとは出さない（大きく勝ったあと2回負けた台も同じ数字になる）'], true);
+        return r('gcheck', 'グラフを確認してください', [last, first, deep, '数字は駆け抜け後の形。大きく勝ったあと2回負けた台も同じ数字になるので、グラフで確かめる'], true);
+      }
       return r('sus', SUS_H, [last, first, deep]);
     }
     if (h2 > D_MAX) {
@@ -371,12 +372,13 @@ if (typeof document !== 'undefined') (function () {
     return e;
   }
 
+  var graph = '', lastG3 = false;
   function render() {
     var dc = val('dc'), lcd = val('lcd');
     var box = $('result');
     box.className = 'card';
     box.textContent = '';
-    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), $('big').checked);
+    var j = judge(dc, lcd, val('h1'), val('h2'), val('h3'), graph);
     $('diff').textContent = '';
     if (!j) { box.appendChild(el('p', 'verdict', '①のG数を入れてください')); return; }
 
@@ -403,6 +405,21 @@ if (typeof document !== 'undefined') (function () {
     if (over) ul.appendChild(el('li', null, '液晶が天井G数を超えています。入力を確かめてください'));
     box.appendChild(ul);
 
+    if (j.g3 || j.kind === 'sus' || graph === 'big') {
+      var g = el('div', 'gbox');
+      g.appendChild(el('p', 'gtitle', 'グラフを確認'));
+      g.appendChild(el('p', 'gq', '今のハマりのすぐ手前に、500枚以上の山はありますか？（先に目盛りの数字を見る）'));
+      var bs = el('div', 'gbtns');
+      var opts = (j.g3 || (graph === 'big' && lastG3)) ? [['none', '山は無い'], ['big', '500枚以上の山がある'], ['na', 'グラフが見られない']] : [['big', '500枚以上の山がある']];
+      opts.forEach(function (o) {
+        var b = el('button', graph === o[0] ? 'on' : null, o[1]); b.type = 'button';
+        b.addEventListener('click', function () { graph = graph === o[0] ? '' : o[0]; render(); });
+        bs.appendChild(b);
+      });
+      g.appendChild(bs); box.appendChild(g);
+    }
+    if (graph !== 'big') lastG3 = j.g3;
+
     var nums = el('div', 'nums');
     function cell(label, value) { var c = el('div'); c.appendChild(el('span', null, label)); c.appendChild(el('b', null, value)); nums.appendChild(c); }
     cell('いまの液晶', lcd + 'G');
@@ -410,8 +427,8 @@ if (typeof document !== 'undefined') (function () {
     box.appendChild(nums);
   }
 
-  ids.forEach(function (id) { $(id).addEventListener('input', render); });
-  var pays = ['big'];
+  ids.forEach(function (id) { $(id).addEventListener('input', function () { graph = ''; render(); }); });
+  var pays = [];
   pays.forEach(function (id) { $(id).addEventListener('change', render); });
   // 数字が入っている欄をタップしたら、カーソルを右はじに置く（打ち直しやすくするため）
   function caretEnd(e) { var t = e.target; setTimeout(function () { try { var n = t.value.length; t.setSelectionRange(n, n); } catch (err) {} }, 0); }
@@ -421,14 +438,14 @@ if (typeof document !== 'undefined') (function () {
   });
   $('clear').addEventListener('click', function () {
     ids.forEach(function (id) { $(id).value = ''; });
-    pays.forEach(function (id) { $(id).checked = false; });
+    graph = '';
     render(); $('dc').focus();
   });
   document.querySelector('.examples').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var v = b.dataset.ex.split(',');
     ids.forEach(function (id, i) { $(id).value = v[i] || ''; });
-    pays.forEach(function (id) { $(id).checked = false; });
+    graph = '';
     render();
     $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
