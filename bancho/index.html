@@ -312,11 +312,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
         : '2回前が' + h2 + 'G（100〜184G）＝CZに当たったG数の可能性が高い。大きく上乗せしたROUNDの可能性も残る';
       if (diff > D_LOSE) return r('sus', SUS_M, [last, first, deep]);
       if (diff > D_SURE) return r('sus', SUS_H, [last, first, deep]);
-      if (h2 >= DEEP) {
-        if (big === 'none') return r('high', HIGH, [last, first, deep, 'グラフの直前に500枚以上の山が無い', '最初の対決で負けて終わった形。確定ではない'], true);
-        if (big === 'na') return r('sus', SUS_H, [last, first, deep, 'グラフを確かめていないので、高いとは出さない（大きく勝ったあと2回負けた台も同じ数字になる）'], true);
-        return r('gcheck', 'グラフを確認してください', [last, first, deep, '数字は駆け抜け後の形。大きく勝ったあと2回負けた台も同じ数字になるので、グラフで確かめる'], true);
-      }
+      if (h2 >= DEEP) return r('high', HIGH, [last, first, deep, '最初の対決で負けて終わった形。確定ではない']);
       return r('sus', SUS_H, [last, first, deep]);
     }
     if (h2 > D_MAX) {
@@ -417,7 +413,7 @@ if (typeof document !== 'undefined') (function () {
     if (over) ul.appendChild(el('li', null, '液晶が天井G数を超えています。入力を確かめてください'));
     box.appendChild(ul);
 
-    if (j.g3 || j.kind === 'sus' || graph === 'big') {
+    if (j.kind === 'sus' || graph === 'big') {
       var g = el('div', 'gbox');
       g.appendChild(el('p', 'gtitle', 'グラフを確認'));
       g.appendChild(el('p', 'gq', 'ハマりの直前に500枚以上の山はある？'));
@@ -425,7 +421,7 @@ if (typeof document !== 'undefined') (function () {
       gq2.appendChild(document.createElement('br')); gq2.appendChild(document.createTextNode('（500枚とは限らない）'));
       g.appendChild(gq2);
       var bs = el('div', 'gbtns');
-      var opts = (j.g3 || (graph === 'big' && lastG3)) ? [['none', '山は無い'], ['big', '500枚以上の山がある'], ['na', 'グラフが見られない']] : [['big', '500枚以上の山がある']];
+      var opts = [['big', '500枚以上の山がある']];
       opts.forEach(function (o) {
         var b = el('button', graph === o[0] ? 'on' : null, o[1]); b.type = 'button';
         b.addEventListener('click', function () { graph = graph === o[0] ? '' : o[0]; render(); });
@@ -433,7 +429,6 @@ if (typeof document !== 'undefined') (function () {
       });
       g.appendChild(bs); box.appendChild(g);
     }
-    if (graph !== 'big') lastG3 = j.g3;
 
     var nums = el('div', 'nums');
     function cell(label, value) { var c = el('div'); c.appendChild(el('span', null, label)); c.appendChild(el('b', null, value)); nums.appendChild(c); }
