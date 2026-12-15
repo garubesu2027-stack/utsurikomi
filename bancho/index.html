@@ -124,6 +124,7 @@
   .gbox { margin: 12px 0 2px; padding: 10px 12px; background: var(--card); border: 2px solid var(--accent); border-radius: 10px; }
   .gtitle { margin: 0 0 2px; font-weight: 800; color: var(--accent); font-size: 15px; }
   .gq { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+  .gq2 { margin: -4px 0 8px; font-size: 12.5px; color: var(--sub); line-height: 1.5; }
   .gbtns { display: flex; flex-wrap: wrap; gap: 8px; }
   .gbtns button { flex: 1 1 auto; padding: 10px 12px; font-size: 15px; font-weight: 700; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--accent); }
   .gbtns button.on { background: var(--accent); color: var(--card); }
@@ -410,7 +411,8 @@ if (typeof document !== 'undefined') (function () {
     if (j.g3 || j.kind === 'sus' || graph === 'big') {
       var g = el('div', 'gbox');
       g.appendChild(el('p', 'gtitle', 'グラフを確認'));
-      g.appendChild(el('p', 'gq', '今のハマりのすぐ手前に、500枚以上の山はありますか？（先に目盛りの数字を見る）'));
+      g.appendChild(el('p', 'gq', '今のハマりのすぐ手前に500枚以上の山はありますか？'));
+      g.appendChild(el('p', 'gq2', '※グラフの1目盛りが何枚かを先に確かめる（500枚とは限らない）'));
       var bs = el('div', 'gbtns');
       var opts = (j.g3 || (graph === 'big' && lastG3)) ? [['none', '山は無い'], ['big', '500枚以上の山がある'], ['na', 'グラフが見られない']] : [['big', '500枚以上の山がある']];
       opts.forEach(function (o) {
