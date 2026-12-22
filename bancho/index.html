@@ -252,7 +252,7 @@
 <script>
 var CEILING = { normal: 999, short: 599 };
 // ズレ＝データカウンタ−液晶。各しきい値は判定の線（目安）
-var D_MIN = 24, D_SURE = 32, D_LOSE = 34, D_MAX = 40, E1_MIN = 15, E1_MAX = 35, DEEP = 185, MID = 100, CZ_LEN = 12;
+var D_LOW = 22, D_MIN = 24, D_SURE = 32, D_LOSE = 34, D_MAX = 40, E1_MIN = 15, E1_MAX = 35, DEEP = 185, MID = 100, CZ_LEN = 12;
 
 function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
 
@@ -271,14 +271,15 @@ function judge(dc, lcd, h1, h2, h3, big) {
   }
   var HIGH = '駆け抜け後の可能性が高い', SUS_H = '怪しい（やや高め）', SUS_M = '怪しい（どちらもありうる）';
 
-  if (diff >= D_MIN) {
+  if (diff >= D_LOW) {
     // ATのあとにCZを挟んでいない形
     if (diff > D_MAX) {
       return r('no', '駆け抜け後ではない',
         ['ズレが' + diff + 'G（41G以上）＝最後の対決は勝ち',
          '上位ATのあと・設定変更のあとの台は別（このツールでは分からない）']);
     }
-    var last = diff <= D_SURE ? 'ズレが' + diff + 'G（24〜32G）＝最後の対決は負け（ライバルボーナス）'
+    var last = diff < D_MIN ? 'ズレが' + diff + 'G（22〜23G）。負けて終わった形より少し小さい。確かめた台が少ないので、高いとは出さない'
+      : diff <= D_SURE ? 'ズレが' + diff + 'G（24〜32G）＝最後の対決は負け（ライバルボーナス）'
       : diff <= D_LOSE ? 'ズレが' + diff + 'G（33〜34G）。負けの可能性が高いが、言い切れない'
       : 'ズレが' + diff + 'G（35〜40G）。最後の対決に勝っている可能性がある';
     if (!isNum(h1)) {
@@ -311,7 +312,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
         ? '2回前が' + h2 + 'G（185G以上）＝ATの途中とは考えにくく、CZに当たったG数と読める'
         : '2回前が' + h2 + 'G（100〜184G）＝CZに当たったG数の可能性が高い。大きく上乗せしたROUNDの可能性も残る';
       if (diff > D_LOSE) return r('sus', SUS_M, [last, first, deep]);
-      if (diff > D_SURE) return r('sus', SUS_H, [last, first, deep]);
+      if (diff > D_SURE || diff < D_MIN) return r('sus', SUS_H, [last, first, deep]);
       if (h2 >= DEEP) return r('high', HIGH, [last, first, deep, '最初の対決で負けて終わった形。確定ではない']);
       return r('sus', SUS_H, [last, first, deep]);
     }
@@ -336,7 +337,7 @@ function judge(dc, lcd, h1, h2, h3, big) {
 
   // ここからズレが23G以下（ATのあとにCZを挟んでいる形）
   var cz = diff < 0 ? '液晶のほうが多い＝ATのあとにCZを挟んでいる'
-    : 'ズレが' + diff + 'G（23G以下）＝ATのあとにCZを挟んでいる形';
+    : 'ズレが' + diff + 'G（21G以下）＝ATのあとにCZを挟んでいる形';
   if (!isNum(h1)) {
     return r('pending', '履歴を入れてください', [cz, '1回前〜3回前を入れると、分かる場合がある']);
   }
