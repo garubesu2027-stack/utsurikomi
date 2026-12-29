@@ -13,47 +13,461 @@
 <link rel="icon" href="icon-512.png">
 <title>収支帳</title>
 <style>
-html,body{margin:0;height:100%;background:#1f6f5c;font-family:-apple-system,"Hiragino Sans",sans-serif}
-body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
-#app{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top);width:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#fff;display:none}
-#pin{background:#fff6dc;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;color:#1d2328}
-#pin img{width:120px;height:120px;border-radius:26px;margin-bottom:16px}
-#pin input{font-size:24px;text-align:center;width:180px;padding:10px;border:1px solid #cfd8d5;border-radius:10px;margin:14px 0;letter-spacing:6px}
-#wait{position:fixed;inset:0;background:#fff6dc;display:none;flex-direction:column;align-items:center;justify-content:center;color:#6b7680;font-size:15px;z-index:5;transition:opacity .3s}
-#wait img{width:110px;height:110px;border-radius:24px;margin-bottom:14px;animation:bob 1.2s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-8px)}}
-#pin button{background:#1f6f5c;color:#fff;border:none;border-radius:12px;padding:12px 40px;font-size:16px;font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--g:#1f6f5c;--g2:#eef7f3;--line:#dfe5e3;--sub:#6b7680;--plus:#1a8a4a;--minus:#c9423a}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf7ef;color:#1d2328;font-size:15px;padding-bottom:40px}
+.head{background:var(--g);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.head h1{font-size:18px}
+.tabs{display:flex;background:#f2f5f4;border-bottom:1px solid var(--line);position:sticky;top:50px;z-index:5}
+.tabs button{flex:1;padding:11px 0;font-size:14px;color:#667;background:none;border:none;border-bottom:3px solid transparent;font-family:inherit}
+.tabs button.on{color:var(--g);font-weight:700;border-bottom-color:var(--g)}
+.page{display:none;padding:12px 16px}
+.page.on{display:block}
+.lbl{font-size:12px;color:var(--sub);margin:16px 0 7px;font-weight:700}
+.lbl::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,#1f6f5c);margin-right:6px;vertical-align:0}
+.num.in{background:#fff3f1;border-color:#f3c9c3}.num.in small{color:#c9423a}
+.num.out{background:#eef9f2;border-color:#bfe3cb}.num.out small{color:#1a8a4a}
+.pill{display:inline-block;font-size:11px;color:#fff;border-radius:8px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.card{background:#fff}
+#loading{text-align:center;padding:60px 0;color:#6b7680}
+.date{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;position:relative}
+.date span{font-size:13px;color:var(--g)}
+.date input{position:absolute;inset:0;opacity:0;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:8px 12px;border-radius:18px;border:1px solid #cfd8d5;font-size:14px;background:#fff;font-family:inherit;color:#1d2328}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g);font-weight:700}
+.chip.add{border-style:dashed;color:var(--g)}
+.search{margin-top:8px;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;font-family:inherit}
+.sugg{border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;max-height:200px;overflow:auto}
+.sugg div{padding:10px 12px;border-top:1px solid #f0f2f1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.num{border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.num small{font-size:11px;color:var(--sub);display:block}
+.num input{border:none;font-size:20px;font-weight:700;width:100%;font-family:inherit;outline:none;background:transparent}
+textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit;height:60px}
+.res{margin-top:12px;background:var(--g2);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.res b{font-size:17px}
+.btn{margin-top:12px;width:100%;background:var(--g);color:#fff;border:none;padding:15px;border-radius:12px;font-weight:700;font-size:16px;font-family:inherit}
+.btn:disabled{opacity:.5}
+.p{color:var(--plus);font-weight:700}.m{color:var(--minus);font-weight:700}
+.big{background:var(--g);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.big small{font-size:12px;opacity:.85}
+.big .v{font-size:28px;font-weight:800;margin:2px 0}
+.big .s{font-size:13px;opacity:.9}
+.mnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mnav button{background:#f2f5f4;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:14px}
+.card{border:1px solid #e1e6e4;border-radius:12px;padding:12px;margin-bottom:10px}
+.card h3{font-size:14px;margin-bottom:8px}
+.bars{display:flex;align-items:center;gap:6px;height:120px;position:relative}
+.bcol{flex:1;height:100%;display:flex;flex-direction:column}
+.bup,.bdn{flex:1;display:flex;justify-content:center}
+.bup{align-items:flex-end;border-bottom:1px solid #ccd}
+.bdn{align-items:flex-start}
+.bar{width:70%;border-radius:3px}
+.mlab{display:flex;gap:6px;font-size:10px;color:#778;margin-top:4px}
+.mlab span{flex:1;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:7px 2px;border-bottom:1px solid #eef1f0;vertical-align:top}
+td.r{text-align:right;white-space:nowrap}
+.hist{border-bottom:1px solid #eef1f0;padding:10px 0;display:flex;justify-content:space-between;gap:8px}
+.hist .t{font-size:12px;color:var(--sub)}
+.hist .del{background:none;border:1px solid #e3c9c6;color:var(--minus);border-radius:8px;padding:4px 8px;font-size:12px;font-family:inherit;align-self:center}
+#pend{display:none;background:#fff3d6;color:#8a5a00;font-size:13px;padding:8px 16px;text-align:center}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;display:none;z-index:20}
+.pinbox{padding:40px 24px;text-align:center}
+.pinbox input{font-size:24px;text-align:center;width:160px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:16px 0;letter-spacing:6px}
+.muted{color:var(--sub);font-size:13px}
+.ver{text-align:center;color:#bbb;font-size:10px;margin-top:20px}
 </style>
 </head>
 <body>
-<div id="pin" style="display:none">
-  <img src="apple-touch-icon.png" alt="">
-  <div>合言葉（6けた）を入れてね</div>
+<div class="head"><h1>かめの収支帳</h1><span id="yearLbl" style="font-size:13px"></span></div>
+
+<div id="pinPage" class="pinbox" style="display:none">
+  <p>合言葉（6けた）を入れてね</p>
   <input id="pinIn" type="tel" inputmode="numeric" maxlength="8">
-  <button onclick="savePin()">OK</button>
+  <br><button class="btn" style="width:160px" onclick="savePin()">OK</button>
+  <p id="pinErr" class="m" style="margin-top:10px"></p>
 </div>
-<div id="wait"><img src="apple-touch-icon.png" alt=""><div>読み込み中…</div></div>
-<iframe id="app" title="収支帳"></iframe>
+
+<div id="loading" style="display:none">読み込み中…</div>
+<div id="app" style="display:none">
+<div id="pend"></div>
+<div class="tabs">
+  <button class="on" data-t="rec">記録する</button><button data-t="sum">集計</button><button data-t="his">履歴</button>
+</div>
+
+<!-- 記録する -->
+<div class="page on" id="p-rec">
+  <div class="lbl" style="--c:#8a6d3b">日付（前回のまま）</div>
+  <label class="date"><b id="dateLbl"></b><span>変える ›</span><input type="date" id="dateIn"></label>
+
+  <div class="lbl" style="--c:#2f6fb3">店</div>
+  <div class="chips" id="storeChips"></div>
+
+  <div class="lbl" style="--c:#1f6f5c">機種（よく打つ順）</div>
+  <div class="chips" id="machineChips"></div>
+  <input class="search" id="machineSearch" placeholder="🔍 機種を探す・新しい機種を入れる" autocomplete="off">
+  <div class="sugg" id="machineSugg"></div>
+
+  <div class="lbl" style="--c:#e08a1e">名目</div>
+  <div class="chips" id="purposeChips"></div>
+
+  <div class="lbl" style="--c:#c9423a">投資・回収（無いところは空でOK）</div>
+  <div class="grid">
+    <label class="num in"><small>投資（枚）</small><input type="number" inputmode="numeric" id="inMedals"></label>
+    <label class="num in"><small>投資（円）</small><input type="number" inputmode="numeric" id="inYen"></label>
+    <label class="num out"><small>回収（枚）</small><input type="number" inputmode="numeric" id="outMedals"></label>
+    <label class="num out"><small>回収（円）</small><input type="number" inputmode="numeric" id="outYen"></label>
+  </div>
+  <div class="lbl" style="--c:#8a94a0">メモ</div>
+  <textarea id="memo" placeholder="空でOK"></textarea>
+  <div class="res"><span>この台の収支</span><b id="resLbl">—</b></div>
+  <button class="btn" id="saveBtn" onclick="save()">記録する</button>
+</div>
+
+<!-- 集計 -->
+<div class="page" id="p-sum">
+  <div class="mnav"><button onclick="moveDay(-1)">‹ 前の日</button><b id="dayLbl"></b><button onclick="moveDay(1)">次の日 ›</button></div>
+  <div class="card" id="dayCard"></div>
+  <div class="mnav" style="margin-top:18px"><button onclick="moveMonth(-1)">‹ 前の月</button><b id="monthLbl"></b><button onclick="moveMonth(1)">次の月 ›</button></div>
+  <div class="big"><small id="bigTitle"></small><div class="v" id="bigMedals"></div><div class="s" id="bigSub"></div></div>
+  <div class="card"><h3>月ごとの収支（枚）</h3><div class="bars" id="bars"></div><div class="mlab" id="mlab"></div></div>
+  <div class="card"><h3 id="machTitle">機種別</h3><table id="machTbl"></table></div>
+  <div class="card"><h3 id="purpTitle">名目別</h3><table id="purpTbl"></table></div>
+  <p class="muted">※「換金」の記録は、円の合計にだけ入れて、枚数・回数には入れていません。</p>
+</div>
+
+<!-- 履歴 -->
+<div class="page" id="p-his"><div id="hisList"></div></div>
+<div class="ver">v6</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
+var KANKIN = '換金';
 var EXEC = 'https://script.google.com/macros/s/AKfycbxDP-Yzhajc-A-agS4HJpgRpu0C9lOiHtSUB0QDFCxbD8hDnzox-g8tehvOt0SYE8Vnmw/exec';
-function get() { try { return localStorage.getItem('pin') || ''; } catch (e) { return ''; } }
-function set(v) { try { localStorage.setItem('pin', v); } catch (e) {} }
-function open(pin) {
-  var f = document.getElementById('app'), w = document.getElementById('wait');
-  w.style.display = 'flex';
-  f.onload = function () { setTimeout(function () { w.style.opacity = '0'; setTimeout(function () { w.style.display = 'none'; }, 300); }, 600); };
-  f.src = EXEC + '?pin=' + encodeURIComponent(pin);
-  f.style.display = 'block';
-  document.getElementById('pin').style.display = 'none';
+var PCOL = {'設定狙い': '#7b5cc4', '天井狙い': '#e08a1e', 'CZ狙い': '#2f7fc1', '特殊狙い': '#d6507a'};
+function pcol(v) { return PCOL[v] || '#6b7a85'; }
+function pill(v) { return v ? '<span class="pill" style="background:' + pcol(v) + '">' + esc(v) + '</span>' : ''; }
+var D = {stores: [], purposes: [], machines: [], records: []};
+var S = {date: '', store: '', machine: '', purpose: ''};
+var viewMonth = null;
+
+function ls(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
 }
-function savePin() {
-  var v = document.getElementById('pinIn').value.trim();
-  if (!v) return;
-  set(v); open(v);
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function fmt(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString(); }
+function cls(n) { return n > 0 ? 'p' : n < 0 ? 'm' : ''; }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function dateText(s) { var d = new Date(s + 'T00:00:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）'; }
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(function () { e.style.display = 'none'; }, 2000); }
+
+function api(params, ok, ng) {
+  var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  fetch(EXEC + '?' + q + '&pin=' + encodeURIComponent(ls('pin') || '') + '&t=' + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.ok) return ok(j.data);
+      if (j.err === 'PIN') { ls('pin', ''); return showPin('合言葉が違うみたい'); }
+      if (ng) ng(j.err);
+    })
+    .catch(function (e) { if (ng) ng(String(e)); });
 }
-if (location.search.indexOf('reset') >= 0) set('');
-var p = get();
-if (p) open(p); else document.getElementById('pin').style.display = 'flex';
+
+/* ---------- 未送信の記録（電波が悪いとき用） ---------- */
+var Q = [];
+try { Q = JSON.parse(ls('queue') || '[]') || []; } catch (e) { Q = []; }
+var flushing = false;
+function saveQ() { ls('queue', JSON.stringify(Q)); updPending(); }
+function updPending() {
+  var e = $('pend');
+  if (!Q.length) { e.style.display = 'none'; return; }
+  e.style.display = 'block';
+  e.textContent = '未保存 ' + Q.length + '件（電波が戻ったら自動で送るよ）';
+}
+function flush() {
+  if (flushing || !Q.length) return;
+  flushing = true;
+  var it = Q[0];
+  var p = it.op === 'add' ? {api: 'add', rec: JSON.stringify(it.rec)} : {api: 'del', id: it.id};
+  api(p, function () {
+    Q.shift(); flushing = false; saveQ(); cache(); flush();
+  }, function () {
+    flushing = false; updPending(); setTimeout(flush, 15000);
+  });
+}
+function cache() { ls('cache', JSON.stringify(D)); }
+function merge(server) {
+  var ids = {};
+  server.records.forEach(function (r) { ids[r.id] = 1; });
+  Q.forEach(function (it) {
+    if (it.op === 'add' && !ids[it.rec.id]) server.records.push(it.rec);
+    if (it.op === 'del') server.records = server.records.filter(function (r) { return r.id !== it.id; });
+  });
+  return server;
+}
+
+function showPin(msg) { $('loading').style.display = 'none'; $('app').style.display = 'none'; $('pinPage').style.display = 'block'; $('pinErr').textContent = msg || ''; }
+function savePin() { var v = $('pinIn').value.trim(); if (!v) return; ls('pin', v); $('pinPage').style.display = 'none'; $('loading').style.display = 'block'; load(); }
+
+var started = false;
+function load() {
+  if (!ls('pin')) return showPin();
+  var c = null;
+  try { c = JSON.parse(ls('cache') || 'null'); } catch (e) { c = null; }
+  if (c && !started) onData(c);
+  api({api: 'data'}, function (data) { onData(merge(data)); cache(); flush(); }, function () {
+    if (!started) { $('loading').textContent = '読み込めなかった…電波を確認して、開き直してね'; }
+    else toast('最新の記録を取れなかった（前回の記録で表示中）');
+  });
+  updPending();
+}
+function onData(data) {
+  {
+    started = true;
+    D = data;
+    $('loading').style.display = 'none';
+    $('pinPage').style.display = 'none'; $('app').style.display = 'block';
+    if (!S.date) S.date = ls('lastDate') || today();
+    if (!S.store) S.store = ls('lastStore') || '';
+    renderForm(); renderSum(); renderHist();
+  }
+}
+
+/* ---------- 記録する ---------- */
+function machineRank() {
+  // 直近90日の回数が多い順 → 最後に打った日が新しい順
+  var now = new Date(), cnt = {}, last = {};
+  D.records.forEach(function (r) {
+    if (r.machine === KANKIN) return;
+    var age = (now - new Date(r.date + 'T00:00:00')) / 864e5;
+    if (age <= 90) cnt[r.machine] = (cnt[r.machine] || 0) + 1;
+    if (!last[r.machine] || r.date > last[r.machine]) last[r.machine] = r.date;
+  });
+  var all = {};
+  D.machines.forEach(function (m) { all[m] = 1; });
+  Object.keys(last).forEach(function (m) { all[m] = 1; });
+  return Object.keys(all).sort(function (a, b) {
+    return (cnt[b] || 0) - (cnt[a] || 0) || String(last[b] || '').localeCompare(String(last[a] || ''));
+  });
+}
+
+function storeRank() {
+  var now = new Date(), cnt = {}, last = {};
+  D.records.forEach(function (r) {
+    var age = (now - new Date(r.date + 'T00:00:00')) / 864e5;
+    if (age <= 90) cnt[r.store] = (cnt[r.store] || 0) + 1;
+    if (!last[r.store] || r.date > last[r.store]) last[r.store] = r.date;
+  });
+  var list = D.stores.slice();
+  Object.keys(last).forEach(function (s) { if (list.indexOf(s) < 0) list.push(s); });
+  return list.map(function (s, i) { return {s: s, i: i}; }).sort(function (a, b) {
+    return (cnt[b.s] || 0) - (cnt[a.s] || 0) || String(last[b.s] || '').localeCompare(String(last[a.s] || '')) || a.i - b.i;
+  }).map(function (x) { return x.s; });
+}
+
+function chips(el, list, cur, key, addLabel) {
+  var h = list.map(function (v) {
+    var c = key === 'purpose' ? pcol(v) : key === 'store' ? '#2f6fb3' : '#1f6f5c';
+    var st = v === cur ? 'background:' + c + ';border-color:' + c + ';color:#fff' : (key === 'purpose' ? 'border-color:' + c + ';color:' + c : '');
+    return '<button class="chip' + (v === cur ? ' on' : '') + '" style="' + st + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+  }).join('');
+  if (addLabel) h += '<button class="chip add" data-add="1">＋ ' + addLabel + '</button>';
+  el.innerHTML = h;
+  el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b || b.closest('.addbox')) return;
+    if (b.dataset.add) {
+      if (el.querySelector('.addbox')) return;
+      var box = document.createElement('span');
+      box.className = 'addbox';
+      box.innerHTML = '<input class="search" style="margin:0;width:170px" placeholder="名前を入れてね"> <button class="chip on">決定</button>';
+      el.appendChild(box);
+      var inp = box.querySelector('input'); inp.focus();
+      box.querySelector('button').onclick = function (ev) {
+        ev.stopPropagation();
+        var v = inp.value.trim(); if (!v) return;
+        var arr = key === 'store' ? D.stores : D.purposes;
+        if (arr.indexOf(v) < 0) arr.push(v);
+        S[key] = v; renderForm();
+      };
+      return;
+    } else {
+      S[key] = S[key] === b.dataset.v ? '' : b.dataset.v;
+    }
+    renderForm();
+  };
+}
+
+function renderForm() {
+  $('dateLbl').textContent = dateText(S.date);
+  $('dateIn').value = S.date;
+  chips($('storeChips'), storeRank(), S.store, 'store', '追加');
+  var top = machineRank().slice(0, 8);
+  if (S.machine && top.indexOf(S.machine) < 0) top.unshift(S.machine);
+  chips($('machineChips'), top, S.machine, 'machine', null);
+  chips($('purposeChips'), D.purposes, S.purpose, 'purpose', '追加');
+  calc();
+}
+
+$('dateIn').onchange = function () { if (this.value) { S.date = this.value; ls('lastDate', S.date); renderForm(); } };
+
+$('machineSearch').oninput = function () {
+  var q = this.value.trim();
+  if (!q) { $('machineSugg').innerHTML = ''; return; }
+  var hits = machineRank().filter(function (m) { return m.indexOf(q) >= 0; }).slice(0, 8);
+  var h = hits.map(function (m) { return '<div data-v="' + esc(m) + '">' + esc(m) + '</div>'; }).join('');
+  if (hits.indexOf(q) < 0) h += '<div data-v="' + esc(q) + '" style="color:var(--g)">＋「' + esc(q) + '」を新しい機種として使う</div>';
+  $('machineSugg').innerHTML = h;
+};
+$('machineSugg').onclick = function (e) {
+  var d = e.target.closest('div[data-v]'); if (!d) return;
+  S.machine = d.dataset.v; $('machineSearch').value = ''; this.innerHTML = ''; renderForm();
+};
+
+['inMedals', 'inYen', 'outMedals', 'outYen'].forEach(function (id) { $(id).oninput = calc; });
+function val(id) { return Number($(id).value) || 0; }
+function calc() {
+  var md = val('outMedals') - val('inMedals'), yd = val('outYen') - val('inYen');
+  var any = $('inMedals').value || $('inYen').value || $('outMedals').value || $('outYen').value;
+  if (!any) { $('resLbl').innerHTML = '—'; return; }
+  var parts = [];
+  if ($('inMedals').value || $('outMedals').value) parts.push('<span class="' + cls(md) + '">' + fmt(md) + '枚</span>');
+  if ($('inYen').value || $('outYen').value) parts.push('<span class="' + cls(yd) + '">' + fmt(yd) + '円</span>');
+  $('resLbl').innerHTML = parts.join(' / ');
+}
+
+function save() {
+  if (!S.store) return toast('店を選んでね');
+  if (!S.machine) return toast('機種を選んでね');
+  if (!S.purpose && S.machine !== KANKIN) return toast('名目を選んでね');
+  var r = {date: S.date, store: S.store, machine: S.machine, purpose: S.purpose,
+    inMedals: val('inMedals'), inYen: val('inYen'), outMedals: val('outMedals'), outYen: val('outYen'), memo: $('memo').value.trim()};
+  r.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  D.records.push(r);
+  if (D.stores.indexOf(r.store) < 0) D.stores.push(r.store);
+  if (r.purpose && D.purposes.indexOf(r.purpose) < 0) D.purposes.push(r.purpose);
+  Q.push({op: 'add', rec: r}); saveQ(); cache();
+  ls('lastDate', S.date); ls('lastStore', S.store);
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'memo'].forEach(function (k) { $(k).value = ''; });
+  S.machine = ''; S.purpose = ''; viewDay = S.date;
+  renderForm(); renderSum(); renderHist();
+  toast('記録したよ！');
+  flush();
+}
+
+/* ---------- 集計 ---------- */
+function agg(list) {
+  var a = {n: 0, md: 0, yd: 0};
+  list.forEach(function (r) {
+    a.yd += r.outYen - r.inYen;
+    if (r.machine === KANKIN) return;
+    a.n++; a.md += r.outMedals - r.inMedals;
+  });
+  return a;
+}
+function groupTbl(list, key) {
+  var g = {};
+  list.forEach(function (r) { if (r.machine === KANKIN) return; (g[r[key]] = g[r[key]] || []).push(r); });
+  var rows = Object.keys(g).map(function (k) { var a = agg(g[k]); a.k = k; return a; })
+    .sort(function (x, y) { return y.n - x.n || y.md - x.md; });
+  if (!rows.length) return '<tr><td class="muted">まだ記録がないよ</td></tr>';
+  return rows.map(function (a) {
+    return '<tr><td>' + esc(a.k) + '</td><td class="r">' + a.n + '回</td><td class="r"><span class="' + cls(a.md) + '">' + fmt(a.md) + '枚</span>' + (a.yd ? '<br><small class="' + cls(a.yd) + '" style="font-size:11px">' + fmt(a.yd) + '円</small>' : '') + '</td></tr>';
+  }).join('');
+}
+var viewDay = null;
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function moveDay(d) { var x = new Date(viewDay + 'T00:00:00'); x.setDate(x.getDate() + d); viewDay = ymd(x); renderDay(); }
+function renderDay() {
+  if (!viewDay) viewDay = S.date || today();
+  $('dayLbl').textContent = dateText(viewDay);
+  var list = D.records.filter(function (r) { return r.date === viewDay; });
+  var a = agg(list);
+  var h = '<h3>この日の収支</h3>';
+  if (!list.length) { $('dayCard').innerHTML = h + '<p class="muted">この日の記録はないよ</p>'; return; }
+  h += '<div style="font-size:24px;font-weight:800" class="' + cls(a.md) + '">' + fmt(a.md) + '枚</div>' +
+    '<div class="muted" style="margin-bottom:8px"><span class="' + cls(a.yd) + '">' + fmt(a.yd) + '円</span> ／ ' + a.n + '回</div><table>';
+  h += list.map(function (r) {
+    var md = r.outMedals - r.inMedals, yd = r.outYen - r.inYen;
+    return '<tr><td>' + esc(r.machine) + '<br>' + pill(r.purpose).replace('margin-left:4px', '') + ' <small class="muted" style="font-size:11px">' + esc(r.store) + '</small>' + '</td>' +
+      '<td class="r"><span class="' + cls(md) + '">' + fmt(md) + '枚</span>' + (yd ? '<br><small class="' + cls(yd) + '" style="font-size:11px">' + fmt(yd) + '円</small>' : '') + '</td></tr>';
+  }).join('') + '</table>';
+  $('dayCard').innerHTML = h;
+}
+function moveMonth(d) {
+  var y = +viewMonth.slice(0, 4), m = +viewMonth.slice(5) + d;
+  if (m < 1) { y--; m = 12; } if (m > 12) { y++; m = 1; }
+  viewMonth = y + '-' + ('0' + m).slice(-2); renderSum();
+}
+function renderSum() {
+  if (!viewMonth) viewMonth = today().slice(0, 7);
+  var y = viewMonth.slice(0, 4), m = +viewMonth.slice(5);
+  $('yearLbl').textContent = y + '年';
+  $('monthLbl').textContent = y + '年' + m + '月';
+  var mon = D.records.filter(function (r) { return r.date.slice(0, 7) === viewMonth; });
+  var a = agg(mon);
+  $('bigTitle').textContent = m + '月の収支';
+  $('bigMedals').textContent = fmt(a.md) + '枚';
+  $('bigSub').textContent = fmt(a.yd) + '円 ／ ' + a.n + '回';
+  // 直近6か月の棒グラフ
+  var months = [], yy = +y, mm = m;
+  for (var i = 0; i < 6; i++) { months.unshift(yy + '-' + ('0' + mm).slice(-2)); mm--; if (mm < 1) { mm = 12; yy--; } }
+  var vals = months.map(function (k) { return agg(D.records.filter(function (r) { return r.date.slice(0, 7) === k; })).md; });
+  var max = Math.max.apply(null, vals.map(Math.abs).concat([1]));
+  $('bars').innerHTML = vals.map(function (v) {
+    var h = Math.round(Math.abs(v) / max * 100) + '%';
+    return '<div class="bcol"><div class="bup">' + (v > 0 ? '<div class="bar" style="height:' + h + ';background:#2e9e5b"></div>' : '') +
+      '</div><div class="bdn">' + (v < 0 ? '<div class="bar" style="height:' + h + ';background:#d8574b"></div>' : '') + '</div></div>';
+  }).join('');
+  $('mlab').innerHTML = months.map(function (k) { return '<span>' + (+k.slice(5)) + '月</span>'; }).join('');
+  var yr = D.records.filter(function (r) { return r.date.slice(0, 4) === y; });
+  $('machTitle').textContent = '機種別（' + y + '年）';
+  $('purpTitle').textContent = '名目別（' + y + '年）';
+  $('machTbl').innerHTML = groupTbl(yr, 'machine');
+  $('purpTbl').innerHTML = groupTbl(yr, 'purpose');
+  renderDay();
+}
+
+/* ---------- 履歴 ---------- */
+function renderHist() {
+  var list = D.records.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 60);
+  if (!list.length) { $('hisList').innerHTML = '<p class="muted" style="padding:20px 0">まだ記録がないよ</p>'; return; }
+  $('hisList').innerHTML = list.map(function (r) {
+    var md = r.outMedals - r.inMedals, yd = r.outYen - r.inYen;
+    return '<div class="hist"><div><div class="t">' + dateText(r.date) + '　' + esc(r.store) + '</div>' +
+      '<div><b>' + esc(r.machine) + '</b>' + pill(r.purpose) + '</div>' +
+      '<div><span class="' + cls(md) + '">' + fmt(md) + '枚</span> / <span class="' + cls(yd) + '">' + fmt(yd) + '円</span></div>' +
+      (r.memo ? '<div class="t">' + esc(r.memo) + '</div>' : '') +
+      '</div><button class="del" data-id="' + esc(r.id) + '">消す</button></div>';
+  }).join('');
+}
+$('hisList').onclick = function (e) {
+  var b = e.target.closest('.del'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に消す？'; return; }
+  var id = b.dataset.id;
+  var before = Q.length;
+  Q = Q.filter(function (it) { return !(it.op === 'add' && it.rec.id === id); });
+  if (Q.length === before) Q.push({op: 'del', id: id});
+  saveQ();
+  D.records = D.records.filter(function (r) { return r.id !== id; });
+  cache(); renderSum(); renderHist(); toast('消したよ');
+  flush();
+};
+
+document.querySelector('.tabs').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.t); });
+  window.scrollTo(0, 0);
+};
+
+if (ls('pin') && !ls('cache')) $('loading').style.display = 'block';
+load();
+document.addEventListener('visibilitychange', function () { if (!document.hidden && started) load(); });
 </script>
 </body>
 </html>
