@@ -19,6 +19,9 @@ body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
 #pin{background:#fff6dc;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;color:#1d2328}
 #pin img{width:120px;height:120px;border-radius:26px;margin-bottom:16px}
 #pin input{font-size:24px;text-align:center;width:180px;padding:10px;border:1px solid #cfd8d5;border-radius:10px;margin:14px 0;letter-spacing:6px}
+#wait{position:fixed;inset:0;background:#fff6dc;display:none;flex-direction:column;align-items:center;justify-content:center;color:#6b7680;font-size:15px;z-index:5;transition:opacity .3s}
+#wait img{width:110px;height:110px;border-radius:24px;margin-bottom:14px;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
 #pin button{background:#1f6f5c;color:#fff;border:none;border-radius:12px;padding:12px 40px;font-size:16px;font-weight:700}
 </style>
 </head>
@@ -29,13 +32,16 @@ body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
   <input id="pinIn" type="tel" inputmode="numeric" maxlength="8">
   <button onclick="savePin()">OK</button>
 </div>
+<div id="wait"><img src="apple-touch-icon.png" alt=""><div>読み込み中…</div></div>
 <iframe id="app" title="収支帳"></iframe>
 <script>
 var EXEC = 'https://script.google.com/macros/s/AKfycbxDP-Yzhajc-A-agS4HJpgRpu0C9lOiHtSUB0QDFCxbD8hDnzox-g8tehvOt0SYE8Vnmw/exec';
 function get() { try { return localStorage.getItem('pin') || ''; } catch (e) { return ''; } }
 function set(v) { try { localStorage.setItem('pin', v); } catch (e) {} }
 function open(pin) {
-  var f = document.getElementById('app');
+  var f = document.getElementById('app'), w = document.getElementById('wait');
+  w.style.display = 'flex';
+  f.onload = function () { setTimeout(function () { w.style.opacity = '0'; setTimeout(function () { w.style.display = 'none'; }, 300); }, 600); };
   f.src = EXEC + '?pin=' + encodeURIComponent(pin);
   f.style.display = 'block';
   document.getElementById('pin').style.display = 'none';
