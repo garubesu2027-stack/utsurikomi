@@ -52,7 +52,7 @@ textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:1
 .p{color:var(--plus);font-weight:700}.m{color:var(--minus);font-weight:700}
 .big{background:var(--g);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .big small{font-size:12px;opacity:.85}
-.big .v{font-size:28px;font-weight:800;margin:2px 0}
+.big .v{font-size:32px;font-weight:800;margin:2px 0}
 .big .s{font-size:13px;opacity:.9}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mnav button{background:#f2f5f4;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:14px}
@@ -137,21 +137,23 @@ td.r{text-align:right;white-space:nowrap}
   <div class="card" id="dayCard"></div>
   <div class="mnav" style="margin-top:18px"><button onclick="moveMonth(-1)">‹ 前の月</button><b id="monthLbl"></b><button onclick="moveMonth(1)">次の月 ›</button></div>
   <div class="big"><small id="bigTitle"></small><div class="v" id="bigMedals"></div><div class="s" id="bigSub"></div></div>
-  <div class="card"><h3>月ごとの収支（枚）</h3><div class="bars" id="bars"></div><div class="mlab" id="mlab"></div></div>
+  <div class="card"><h3>月ごとの収支（円）</h3><div class="bars" id="bars"></div><div class="mlab" id="mlab"></div></div>
   <div class="card"><h3 id="machTitle">機種別</h3><table id="machTbl"></table></div>
   <div class="card"><h3 id="purpTitle">名目別</h3><table id="purpTbl"></table></div>
-  <p class="muted">※「換金」の記録は、円の合計にだけ入れて、枚数・回数には入れていません。</p>
+  <p class="muted">※円は「使った円・もらった円」＋「枚数×20円」で出しています。<br>※「換金」の記録は、メダルを20円で数えている分と重なるので、収支・回数には入れていません。</p>
 </div>
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v7</div>
+<div class="ver">v8</div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 var KANKIN = '換金';
+var RATE = 20;  // 1枚20円で円に直す
+function yenOf(r) { return (r.outYen - r.inYen) + (r.outMedals - r.inMedals) * RATE; }
 var EXEC = 'https://script.google.com/macros/s/AKfycbxDP-Yzhajc-A-agS4HJpgRpu0C9lOiHtSUB0QDFCxbD8hDnzox-g8tehvOt0SYE8Vnmw/exec';
 var PCOL = {'設定狙い': '#7b5cc4', '天井狙い': '#e08a1e', 'CZ狙い': '#2f7fc1', '特殊狙い': '#d6507a'};
 function pcol(v) { return PCOL[v] || '#6b7a85'; }
@@ -340,10 +342,9 @@ function calc() {
   var md = val('outMedals') - val('inMedals'), yd = val('outYen') - val('inYen');
   var any = $('inMedals').value || $('inYen').value || $('outMedals').value || $('outYen').value;
   if (!any) { $('resLbl').innerHTML = '—'; return; }
-  var parts = [];
-  if ($('inMedals').value || $('outMedals').value) parts.push('<span class="' + cls(md) + '">' + fmt(md) + '枚</span>');
-  if ($('inYen').value || $('outYen').value) parts.push('<span class="' + cls(yd) + '">' + fmt(yd) + '円</span>');
-  $('resLbl').innerHTML = parts.join(' / ');
+  var t = yd + md * RATE;
+  $('resLbl').innerHTML = '<span class="' + cls(t) + '" style="font-size:18px">' + fmt(t) + '円</span>' +
+    ($('inMedals').value || $('outMedals').value ? ' <small class="muted">（' + fmt(md) + '枚）</small>' : '');
 }
 
 var editId = null, keepS = null;
@@ -402,11 +403,11 @@ function save() {
 
 /* ---------- 集計 ---------- */
 function agg(list) {
-  var a = {n: 0, md: 0, yd: 0};
+  var a = {n: 0, md: 0, yd: 0, yen: 0};
   list.forEach(function (r) {
     a.yd += r.outYen - r.inYen;
     if (r.machine === KANKIN) return;
-    a.n++; a.md += r.outMedals - r.inMedals;
+    a.n++; a.md += r.outMedals - r.inMedals; a.yen += yenOf(r);
   });
   return a;
 }
@@ -414,10 +415,10 @@ function groupTbl(list, key) {
   var g = {};
   list.forEach(function (r) { if (r.machine === KANKIN) return; (g[r[key]] = g[r[key]] || []).push(r); });
   var rows = Object.keys(g).map(function (k) { var a = agg(g[k]); a.k = k; return a; })
-    .sort(function (x, y) { return y.n - x.n || y.md - x.md; });
+    .sort(function (x, y) { return y.n - x.n || y.yen - x.yen; });
   if (!rows.length) return '<tr><td class="muted">まだ記録がないよ</td></tr>';
   return rows.map(function (a) {
-    return '<tr><td>' + esc(a.k) + '</td><td class="r">' + a.n + '回</td><td class="r"><span class="' + cls(a.md) + '">' + fmt(a.md) + '枚</span>' + (a.yd ? '<br><small class="' + cls(a.yd) + '" style="font-size:11px">' + fmt(a.yd) + '円</small>' : '') + '</td></tr>';
+    return '<tr><td>' + esc(a.k) + '</td><td class="r">' + a.n + '回</td><td class="r"><span class="' + cls(a.yen) + '">' + fmt(a.yen) + '円</span><br><small class="muted" style="font-size:11px">' + fmt(a.md) + '枚</small></td></tr>';
   }).join('');
 }
 var viewDay = null;
@@ -430,12 +431,12 @@ function renderDay() {
   var a = agg(list);
   var h = '<h3>この日の収支</h3>';
   if (!list.length) { $('dayCard').innerHTML = h + '<p class="muted">この日の記録はないよ</p>'; return; }
-  h += '<div style="font-size:24px;font-weight:800" class="' + cls(a.md) + '">' + fmt(a.md) + '枚</div>' +
-    '<div class="muted" style="margin-bottom:8px"><span class="' + cls(a.yd) + '">' + fmt(a.yd) + '円</span> ／ ' + a.n + '回</div><table>';
+  h += '<div style="font-size:28px;font-weight:800" class="' + cls(a.yen) + '">' + fmt(a.yen) + '円</div>' +
+    '<div class="muted" style="margin-bottom:8px">' + fmt(a.md) + '枚 ／ ' + a.n + '回</div><table>';
   h += list.map(function (r) {
-    var md = r.outMedals - r.inMedals, yd = r.outYen - r.inYen;
+    var md = r.outMedals - r.inMedals, yn = yenOf(r);
     return '<tr><td>' + esc(r.machine) + '<br>' + pill(r.purpose).replace('margin-left:4px', '') + ' <small class="muted" style="font-size:11px">' + esc(r.store) + '</small>' + '</td>' +
-      '<td class="r"><span class="' + cls(md) + '">' + fmt(md) + '枚</span>' + (yd ? '<br><small class="' + cls(yd) + '" style="font-size:11px">' + fmt(yd) + '円</small>' : '') + '</td></tr>';
+      '<td class="r"><span class="' + cls(yn) + '">' + fmt(yn) + '円</span><br><small class="muted" style="font-size:11px">' + fmt(md) + '枚</small></td></tr>';
   }).join('') + '</table>';
   $('dayCard').innerHTML = h;
 }
@@ -452,12 +453,12 @@ function renderSum() {
   var mon = D.records.filter(function (r) { return r.date.slice(0, 7) === viewMonth; });
   var a = agg(mon);
   $('bigTitle').textContent = m + '月の収支';
-  $('bigMedals').textContent = fmt(a.md) + '枚';
-  $('bigSub').textContent = fmt(a.yd) + '円 ／ ' + a.n + '回';
+  $('bigMedals').textContent = fmt(a.yen) + '円';
+  $('bigSub').textContent = fmt(a.md) + '枚 ／ ' + a.n + '回';
   // 直近6か月の棒グラフ
   var months = [], yy = +y, mm = m;
   for (var i = 0; i < 6; i++) { months.unshift(yy + '-' + ('0' + mm).slice(-2)); mm--; if (mm < 1) { mm = 12; yy--; } }
-  var vals = months.map(function (k) { return agg(D.records.filter(function (r) { return r.date.slice(0, 7) === k; })).md; });
+  var vals = months.map(function (k) { return agg(D.records.filter(function (r) { return r.date.slice(0, 7) === k; })).yen; });
   var max = Math.max.apply(null, vals.map(Math.abs).concat([1]));
   $('bars').innerHTML = vals.map(function (v) {
     var h = Math.round(Math.abs(v) / max * 100) + '%';
@@ -481,7 +482,7 @@ function renderHist() {
     var md = r.outMedals - r.inMedals, yd = r.outYen - r.inYen;
     return '<div class="hist"><div><div class="t">' + dateText(r.date) + '　' + esc(r.store) + '</div>' +
       '<div><b>' + esc(r.machine) + '</b>' + pill(r.purpose) + '</div>' +
-      '<div><span class="' + cls(md) + '">' + fmt(md) + '枚</span> / <span class="' + cls(yd) + '">' + fmt(yd) + '円</span></div>' +
+      '<div><span class="' + cls(yenOf(r)) + '">' + fmt(yenOf(r)) + '円</span> <small class="muted">（' + fmt(md) + '枚）</small></div>' +
       (r.memo ? '<div class="t">' + esc(r.memo) + '</div>' : '') +
       '</div><div class="bt"><button class="ed" data-id="' + esc(r.id) + '">直す</button><button class="del" data-id="' + esc(r.id) + '">消す</button></div></div>';
   }).join('');
