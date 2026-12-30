@@ -140,12 +140,12 @@ td.r{text-align:right;white-space:nowrap}
   <div class="card"><h3>月ごとの収支（円）</h3><div class="bars" id="bars"></div><div class="mlab" id="mlab"></div></div>
   <div class="card"><h3 id="machTitle">機種別</h3><table id="machTbl"></table></div>
   <div class="card"><h3 id="purpTitle">名目別</h3><table id="purpTbl"></table></div>
-  <p class="muted">※円は「使った円・もらった円」＋「枚数×20円」で出しています。<br>※「換金」の記録は、メダルを20円で数えている分と重なるので、収支・回数には入れていません。</p>
+  <p class="muted">※円は「使った円・もらった円」＋「枚数×20円」で出しています。<br>※「換金」は「投資＝流した枚数・回収＝もらった円」で記録。20円より安く換えた差だけ円に出て、枚数・回数には入れていません。</p>
 </div>
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v8</div>
+<div class="ver">v9</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -405,9 +405,9 @@ function save() {
 function agg(list) {
   var a = {n: 0, md: 0, yd: 0, yen: 0};
   list.forEach(function (r) {
-    a.yd += r.outYen - r.inYen;
-    if (r.machine === KANKIN) return;
-    a.n++; a.md += r.outMedals - r.inMedals; a.yen += yenOf(r);
+    a.yd += r.outYen - r.inYen; a.yen += yenOf(r);
+    if (r.machine === KANKIN) return;  // 換金は円だけ（20円より安く換えた差が出る）・枚数と回数には入れない
+    a.n++; a.md += r.outMedals - r.inMedals;
   });
   return a;
 }
