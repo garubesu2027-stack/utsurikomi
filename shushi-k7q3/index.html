@@ -41,6 +41,9 @@ body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf7ef;col
 .sugg{border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;max-height:200px;overflow:auto}
 .sugg div{padding:10px 12px;border-top:1px solid #f0f2f1}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.num.cho{background:#fdf6e3;border-color:#ecd9a6}.num.cho small{color:#9a7410}
+.mini{background:none;border:1px dashed #d8b860;color:#9a7410;border-radius:8px;padding:5px 10px;font-size:12px;font-family:inherit;margin-top:8px}
+#choNow{font-weight:400;color:#9a7410;margin-left:6px}
 .num{border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .num small{font-size:11px;color:var(--sub);display:block}
 .num input{border:none;font-size:20px;font-weight:700;width:100%;font-family:inherit;outline:none;background:transparent}
@@ -125,6 +128,12 @@ td.r{text-align:right;white-space:nowrap}
     <label class="num out"><small>回収（枚）</small><input type="number" inputmode="numeric" id="outMedals"></label>
     <label class="num out"><small>回収（円）</small><input type="number" inputmode="numeric" id="outYen"></label>
   </div>
+  <div class="lbl" style="--c:#c9a227">貯メダル（使ったときだけ）<span id="choNow"></span></div>
+  <div class="grid">
+    <label class="num cho"><small>貯メダルから出した（枚）</small><input type="number" inputmode="numeric" id="choOut"></label>
+    <label class="num cho"><small>貯メダルに預けた（枚）</small><input type="number" inputmode="numeric" id="choIn"></label>
+  </div>
+  <button class="mini" onclick="choSame()">投資・回収の枚数をそのまま入れる</button>
   <div class="lbl" style="--c:#8a94a0">メモ</div>
   <textarea id="memo" placeholder="空でOK"></textarea>
   <div class="res"><span>この台の収支</span><b id="resLbl">—</b></div>
@@ -140,18 +149,24 @@ td.r{text-align:right;white-space:nowrap}
   <div class="card"><h3>月ごとの収支（円）</h3><div class="bars" id="bars"></div><div class="mlab" id="mlab"></div></div>
   <div class="card"><h3 id="machTitle">機種別</h3><table id="machTbl"></table></div>
   <div class="card"><h3 id="purpTitle">名目別</h3><table id="purpTbl"></table></div>
+  <div class="card"><h3>貯メダル（今の残り）</h3><table id="choTbl"></table></div>
   <p class="muted">※円は「使った円・もらった円」＋「枚数×20円」で出しています。<br>※「換金」は「投資＝流した枚数・回収＝もらった円」で記録。20円より安く換えた差だけ円に出て、枚数・回数には入れていません。</p>
 </div>
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v9</div>
+<div class="ver">v10</div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 var KANKIN = '換金';
+var CHO = '貯メダル調整';  // 残りを合わせるための記録（収支・回数には入れない）
+function isSpecial(m) { return m === KANKIN || m === CHO; }
+function choOf(r) { return (Number(r.choIn) || 0) - (Number(r.choOut) || 0); }
+function choBal(store, skipId) { var t = 0; D.records.forEach(function (r) { if (r.store === store && r.id !== skipId) t += choOf(r); }); return t; }
+function choSame() { $('choOut').value = $('inMedals').value; $('choIn').value = $('outMedals').value; calc(); }
 var RATE = 20;  // 1枚20円で円に直す
 function yenOf(r) { return (r.outYen - r.inYen) + (r.outMedals - r.inMedals) * RATE; }
 var EXEC = 'https://script.google.com/macros/s/AKfycbxDP-Yzhajc-A-agS4HJpgRpu0C9lOiHtSUB0QDFCxbD8hDnzox-g8tehvOt0SYE8Vnmw/exec';
@@ -251,7 +266,7 @@ function machineRank() {
   // 直近90日の回数が多い順 → 最後に打った日が新しい順
   var now = new Date(), cnt = {}, last = {};
   D.records.forEach(function (r) {
-    if (r.machine === KANKIN) return;
+    if (isSpecial(r.machine)) return;
     var age = (now - new Date(r.date + 'T00:00:00')) / 864e5;
     if (age <= 90) cnt[r.machine] = (cnt[r.machine] || 0) + 1;
     if (!last[r.machine] || r.date > last[r.machine]) last[r.machine] = r.date;
@@ -336,9 +351,13 @@ $('machineSugg').onclick = function (e) {
   S.machine = d.dataset.v; $('machineSearch').value = ''; this.innerHTML = ''; renderForm();
 };
 
-['inMedals', 'inYen', 'outMedals', 'outYen'].forEach(function (id) { $(id).oninput = calc; });
+['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn'].forEach(function (id) { $(id).oninput = calc; });
 function val(id) { return Number($(id).value) || 0; }
 function calc() {
+  if (S.store) {
+    var b = choBal(S.store, editId), c = val('choIn') - val('choOut');
+    $('choNow').textContent = '残り ' + b.toLocaleString() + '枚' + (c ? ' → ' + (b + c).toLocaleString() + '枚' : '');
+  } else $('choNow').textContent = '';
   var md = val('outMedals') - val('inMedals'), yd = val('outYen') - val('inYen');
   var any = $('inMedals').value || $('inYen').value || $('outMedals').value || $('outYen').value;
   if (!any) { $('resLbl').innerHTML = '—'; return; }
@@ -353,7 +372,7 @@ function startEdit(id) {
   if (!editId) keepS = {date: S.date, store: S.store, machine: S.machine, purpose: S.purpose};
   editId = id;
   S.date = r.date; S.store = r.store; S.machine = r.machine; S.purpose = r.purpose;
-  ['inMedals', 'inYen', 'outMedals', 'outYen'].forEach(function (k) { $(k).value = r[k] ? r[k] : ''; });
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn'].forEach(function (k) { $(k).value = r[k] ? r[k] : ''; });
   $('memo').value = r.memo || '';
   $('editBar').style.display = 'flex'; $('saveBtn').textContent = '直して保存';
   renderForm(); showTab('rec');
@@ -361,14 +380,15 @@ function startEdit(id) {
 function endEdit() {
   editId = null;
   if (keepS) { S.date = keepS.date; S.store = keepS.store; S.machine = keepS.machine; S.purpose = keepS.purpose; keepS = null; }
-  ['inMedals', 'inYen', 'outMedals', 'outYen', 'memo'].forEach(function (k) { $(k).value = ''; });
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; });
   $('editBar').style.display = 'none'; $('saveBtn').textContent = '記録する';
   renderForm();
 }
 function cancelEdit() { endEdit(); showTab('his'); }
 function saveEdit() {
   var r = {id: editId, date: S.date, store: S.store, machine: S.machine, purpose: S.purpose,
-    inMedals: val('inMedals'), inYen: val('inYen'), outMedals: val('outMedals'), outYen: val('outYen'), memo: $('memo').value.trim()};
+    inMedals: val('inMedals'), inYen: val('inYen'), outMedals: val('outMedals'), outYen: val('outYen'),
+    choOut: val('choOut'), choIn: val('choIn'), memo: $('memo').value.trim()};
   D.records = D.records.map(function (x) { return x.id === r.id ? r : x; });
   if (D.stores.indexOf(r.store) < 0) D.stores.push(r.store);
   if (r.purpose && D.purposes.indexOf(r.purpose) < 0) D.purposes.push(r.purpose);
@@ -384,17 +404,18 @@ function saveEdit() {
 function save() {
   if (!S.store) return toast('店を選んでね');
   if (!S.machine) return toast('機種を選んでね');
-  if (!S.purpose && S.machine !== KANKIN) return toast('名目を選んでね');
+  if (!S.purpose && !isSpecial(S.machine)) return toast('名目を選んでね');
   if (editId) return saveEdit();
   var r = {date: S.date, store: S.store, machine: S.machine, purpose: S.purpose,
-    inMedals: val('inMedals'), inYen: val('inYen'), outMedals: val('outMedals'), outYen: val('outYen'), memo: $('memo').value.trim()};
+    inMedals: val('inMedals'), inYen: val('inYen'), outMedals: val('outMedals'), outYen: val('outYen'),
+    choOut: val('choOut'), choIn: val('choIn'), memo: $('memo').value.trim()};
   r.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   D.records.push(r);
   if (D.stores.indexOf(r.store) < 0) D.stores.push(r.store);
   if (r.purpose && D.purposes.indexOf(r.purpose) < 0) D.purposes.push(r.purpose);
   Q.push({op: 'add', rec: r}); saveQ(); cache();
   ls('lastDate', S.date); ls('lastStore', S.store);
-  ['inMedals', 'inYen', 'outMedals', 'outYen', 'memo'].forEach(function (k) { $(k).value = ''; });
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; });
   S.machine = ''; S.purpose = ''; viewDay = S.date;
   renderForm(); renderSum(); renderHist();
   toast('記録したよ！');
@@ -406,6 +427,7 @@ function agg(list) {
   var a = {n: 0, md: 0, yd: 0, yen: 0};
   list.forEach(function (r) {
     a.yd += r.outYen - r.inYen; a.yen += yenOf(r);
+    if (r.machine === CHO) return;
     if (r.machine === KANKIN) return;  // 換金は円だけ（20円より安く換えた差が出る）・枚数と回数には入れない
     a.n++; a.md += r.outMedals - r.inMedals;
   });
@@ -413,7 +435,7 @@ function agg(list) {
 }
 function groupTbl(list, key) {
   var g = {};
-  list.forEach(function (r) { if (r.machine === KANKIN) return; (g[r[key]] = g[r[key]] || []).push(r); });
+  list.forEach(function (r) { if (isSpecial(r.machine)) return; (g[r[key]] = g[r[key]] || []).push(r); });
   var rows = Object.keys(g).map(function (k) { var a = agg(g[k]); a.k = k; return a; })
     .sort(function (x, y) { return y.n - x.n || y.yen - x.yen; });
   if (!rows.length) return '<tr><td class="muted">まだ記録がないよ</td></tr>';
@@ -471,6 +493,12 @@ function renderSum() {
   $('purpTitle').textContent = '名目別（' + y + '年）';
   $('machTbl').innerHTML = groupTbl(yr, 'machine');
   $('purpTbl').innerHTML = groupTbl(yr, 'purpose');
+  var cs = {}, tot = 0;
+  D.records.forEach(function (r) { var c = choOf(r); if (c) cs[r.store] = (cs[r.store] || 0) + c; });
+  var rows = Object.keys(cs).filter(function (k) { return cs[k]; }).sort(function (a, b) { return cs[b] - cs[a]; });
+  rows.forEach(function (k) { tot += cs[k]; });
+  $('choTbl').innerHTML = rows.length ? rows.map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="r"><b>' + cs[k].toLocaleString() + '枚</b></td></tr>'; }).join('') +
+    '<tr><td><b>合計</b></td><td class="r"><b>' + tot.toLocaleString() + '枚</b></td></tr>' : '<tr><td class="muted">まだないよ</td></tr>';
   renderDay();
 }
 
@@ -483,6 +511,7 @@ function renderHist() {
     return '<div class="hist"><div><div class="t">' + dateText(r.date) + '　' + esc(r.store) + '</div>' +
       '<div><b>' + esc(r.machine) + '</b>' + pill(r.purpose) + '</div>' +
       '<div><span class="' + cls(yenOf(r)) + '">' + fmt(yenOf(r)) + '円</span> <small class="muted">（' + fmt(md) + '枚）</small></div>' +
+      (r.choOut || r.choIn ? '<div class="t" style="color:#9a7410">貯メダル ' + (r.choOut ? '出 ' + Number(r.choOut).toLocaleString() + '枚 ' : '') + (r.choIn ? '預 ' + Number(r.choIn).toLocaleString() + '枚' : '') + '</div>' : '') +
       (r.memo ? '<div class="t">' + esc(r.memo) + '</div>' : '') +
       '</div><div class="bt"><button class="ed" data-id="' + esc(r.id) + '">直す</button><button class="del" data-id="' + esc(r.id) + '">消す</button></div></div>';
   }).join('');
