@@ -155,7 +155,7 @@ td.r{text-align:right;white-space:nowrap}
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v10</div>
+<div class="ver">v11</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -338,10 +338,21 @@ function renderForm() {
 
 $('dateIn').onchange = function () { if (this.value) { S.date = this.value; if (!editId) ls('lastDate', S.date); renderForm(); } };
 
+// 検索用にゆるくそろえる：全角半角・カタカナ/ひらがな・大文字小文字・空白記号・頭のL/スマスロ等を無視
+var NK = {};
+function nk(s) {
+  if (NK[s] !== undefined) return NK[s];
+  var t = String(s).normalize('NFKC').toLowerCase().trim(), u;
+  while ((u = t.replace(/^(スマスロ|スマート沖スロ|lパチスロ|パチスロ|ぱちスロ|スロット|l)\s*/, '')) !== t) t = u;
+  t = t.replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  t = t.replace(/[\s、。,.・\-‐－–—~〜～?？!！「」『』()（）\[\]【】:：\/&'’"“”†]/g, '');
+  return (NK[s] = t);
+}
 $('machineSearch').oninput = function () {
   var q = this.value.trim();
   if (!q) { $('machineSugg').innerHTML = ''; return; }
-  var hits = machineRank().filter(function (m) { return m.indexOf(q) >= 0; }).slice(0, 8);
+  var nq = nk(q);
+  var hits = nq ? machineRank().filter(function (m) { return nk(m).indexOf(nq) >= 0; }).slice(0, 8) : [];
   var h = hits.map(function (m) { return '<div data-v="' + esc(m) + '">' + esc(m) + '</div>'; }).join('');
   if (hits.indexOf(q) < 0) h += '<div data-v="' + esc(q) + '" style="color:var(--g)">＋「' + esc(q) + '」を新しい機種として使う</div>';
   $('machineSugg').innerHTML = h;
