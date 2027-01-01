@@ -113,7 +113,7 @@ td.r{text-align:right;white-space:nowrap}
 <!-- 記録する -->
 <div class="page on" id="p-rec">
   <div id="editBar"><b>✏️ 記録を直してるよ</b><button onclick="cancelEdit()">やめる</button></div>
-  <div class="lbl" style="--c:#8a6d3b">日付（前回のまま）</div>
+  <div class="lbl" style="--c:#8a6d3b">日付（日が変わると今日に・朝5時まで前の日）</div>
   <label class="date"><b id="dateLbl"></b><span>変える ›</span><input type="date" id="dateIn"></label>
 
   <div class="lbl" style="--c:#2f6fb3">店</div>
@@ -161,7 +161,7 @@ td.r{text-align:right;white-space:nowrap}
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v12</div>
+<div class="ver">v13</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -191,6 +191,8 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function fmt(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString(); }
 function cls(n) { return n > 0 ? 'p' : n < 0 ? 'm' : ''; }
+/* 稼働日：朝5時までは前の日あつかい */
+function playDay() { var d = new Date(Date.now() - 5 * 3600 * 1000); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function dateText(s) { var d = new Date(s + 'T00:00:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）'; }
 function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(function () { e.style.display = 'none'; }, 2000); }
@@ -262,7 +264,8 @@ function onData(data) {
     D = data;
     $('loading').style.display = 'none';
     $('pinPage').style.display = 'none'; $('app').style.display = 'block';
-    if (!S.date) S.date = ls('lastDate') || today();
+    if (!S.date) S.date = (ls('dateDay') === playDay() && ls('lastDate')) || playDay();  // 日が変わって開いたら今日に
+    ls('dateDay', playDay());
     if (!S.store) S.store = ls('lastStore') || '';
     renderForm(); renderSum(); renderHist();
   }
@@ -344,6 +347,11 @@ function renderForm() {
   calc();
 }
 
+// 開きっぱなしで日が変わったときも、画面に戻ったら今日に（直している途中は変えない）
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible' || !S.date || editId || ls('dateDay') === playDay()) return;
+  S.date = playDay(); ls('lastDate', S.date); ls('dateDay', S.date); renderForm();
+});
 $('dateIn').onchange = function () { if (this.value) { S.date = this.value; if (!editId) ls('lastDate', S.date); renderForm(); } };
 
 // 検索用にゆるくそろえる：全角半角・カタカナ/ひらがな・大文字小文字・空白記号・頭のL/スマスロ等を無視
