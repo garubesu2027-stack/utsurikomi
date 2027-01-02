@@ -134,12 +134,11 @@ td.r{text-align:right;white-space:nowrap}
     <label class="num out"><small>回収（枚）</small><input type="number" inputmode="numeric" id="outMedals"></label>
     <label class="num out"><small>回収（円）</small><input type="number" inputmode="numeric" id="outYen"></label>
   </div>
-  <div class="lbl" style="--c:#c9a227">貯メダル（使ったときだけ）<span id="choNow"></span></div>
+  <div class="lbl" style="--c:#c9a227">貯メダル（投資・回収の枚数が自動で入る・違うときだけ直す）<span id="choNow"></span></div>
   <div class="grid">
     <label class="num cho"><small>貯メダルから出した（枚）</small><input type="number" inputmode="numeric" id="choOut"></label>
     <label class="num cho"><small>貯メダルに預けた（枚）</small><input type="number" inputmode="numeric" id="choIn"></label>
   </div>
-  <button class="mini" onclick="choSame()">投資・回収の枚数をそのまま入れる</button>
   <div class="lbl" style="--c:#8a94a0">メモ</div>
   <textarea id="memo" placeholder="空でOK"></textarea>
   <div class="res"><span>この台の収支</span><b id="resLbl">—</b></div>
@@ -161,7 +160,7 @@ td.r{text-align:right;white-space:nowrap}
 
 <!-- 履歴 -->
 <div class="page" id="p-his"><div id="hisList"></div></div>
-<div class="ver">v13</div>
+<div class="ver">v14</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -378,7 +377,17 @@ $('machineSugg').onclick = function (e) {
   S.machine = d.dataset.v; $('machineSearch').value = ''; this.innerHTML = ''; renderForm();
 };
 
-['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn'].forEach(function (id) { $(id).oninput = calc; });
+['inYen', 'outYen'].forEach(function (id) { $(id).oninput = calc; });
+// 投資枚→貯メダルから出した、回収枚→貯メダルに預けた を自動で入れる（手で直した欄はそのまま）
+var choT = {o: false, i: false};
+function choAuto() {
+  if (S.machine === CHO) return;
+  if (!choT.o) $('choOut').value = $('inMedals').value;
+  if (!choT.i) $('choIn').value = $('outMedals').value;
+}
+$('inMedals').oninput = $('outMedals').oninput = function () { choAuto(); calc(); };
+$('choOut').oninput = function () { choT.o = true; calc(); };
+$('choIn').oninput = function () { choT.i = true; calc(); };
 function val(id) { return Number($(id).value) || 0; }
 function calc() {
   if (S.store) {
@@ -400,6 +409,7 @@ function startEdit(id) {
   editId = id;
   S.date = r.date; S.store = r.store; S.machine = r.machine; S.purpose = r.purpose;
   ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn'].forEach(function (k) { $(k).value = r[k] ? r[k] : ''; });
+  choT = {o: (Number(r.choOut) || 0) !== (Number(r.inMedals) || 0), i: (Number(r.choIn) || 0) !== (Number(r.outMedals) || 0)};
   $('memo').value = r.memo || '';
   $('editBar').style.display = 'flex'; $('saveBtn').textContent = '直して保存';
   renderForm(); showTab('rec');
@@ -407,7 +417,7 @@ function startEdit(id) {
 function endEdit() {
   editId = null;
   if (keepS) { S.date = keepS.date; S.store = keepS.store; S.machine = keepS.machine; S.purpose = keepS.purpose; keepS = null; }
-  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; });
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; }); choT = {o: false, i: false};
   $('editBar').style.display = 'none'; $('saveBtn').textContent = '記録する';
   renderForm();
 }
@@ -451,7 +461,7 @@ function save() {
   if (r.purpose && D.purposes.indexOf(r.purpose) < 0) D.purposes.push(r.purpose);
   Q.push({op: 'add', rec: r}); saveQ(); cache();
   ls('lastDate', S.date); ls('lastStore', S.store);
-  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; });
+  ['inMedals', 'inYen', 'outMedals', 'outYen', 'choOut', 'choIn', 'memo'].forEach(function (k) { $(k).value = ''; }); choT = {o: false, i: false};
   S.machine = ''; S.purpose = ''; viewDay = S.date;
   renderForm(); renderSum(); renderHist();
   toast('記録したよ！');
