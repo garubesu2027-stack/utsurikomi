@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Lバジリスク4 通算セット数チェッカー</title>
+<style>
+  :root{--bg:#f6f4fb;--card:#fff;--ink:#1f1a2e;--sub:#6a647c;--line:#ddd7ea;--main:#5b2bd1;--blue:#0076ed;--red:#d81717;--green:#0a9b4a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;line-height:1.6}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+  h1{font-size:20px;margin:4px 0 2px}
+  .ver{font-size:12px;color:var(--sub);margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .how{font-size:15px;margin:0}
+  .how b{color:var(--main)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button{font:inherit;border:0;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bt{background:var(--main);color:#fff;font-size:22px;font-weight:700;padding:16px 6px;min-height:78px}
+  .bt small{display:block;font-size:12px;font-weight:400;opacity:.9}
+  .bt.four{background:var(--green)}
+  .bt:active{transform:scale(.97)}
+  .bt:disabled{opacity:.35}
+  .pick{display:none;margin-top:12px}
+  .pick p{margin:0 0 8px;font-weight:700;color:var(--green)}
+  .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .nums button{background:#e9f7ef;color:var(--green);font-size:20px;font-weight:700;padding:12px 0;border:2px solid var(--green)}
+  .other{display:flex;gap:8px;margin-top:8px;align-items:center;font-size:14px}
+  .other input{font:inherit;font-size:18px;width:90px;padding:8px;border:1px solid var(--line);border-radius:8px}
+  .other button{background:var(--green);color:#fff;padding:10px 14px;font-weight:700}
+  .sub{display:flex;gap:8px;margin-top:12px}
+  .sub button{flex:1;background:#ece8f6;color:var(--ink);padding:11px 4px;font-size:14px}
+  .list{min-height:34px;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{background:#ece8f6;border-radius:999px;padding:3px 11px;font-size:14px;font-weight:700}
+  .chip.org{background:var(--green);color:#fff}
+  .lbl{font-size:12px;color:var(--sub);margin:0}
+  .run{font-size:14px;color:var(--sub);margin:8px 0 0}
+  .res{display:none;text-align:center}
+  .res .n{font-size:17px;margin:0}
+  .res .n b{font-size:44px;line-height:1.1;display:block}
+  .res .j{font-size:22px;font-weight:800;margin:6px 0 2px}
+  .res .d{font-size:14px;color:var(--sub);margin:0}
+  .res .calc{font-size:13px;color:var(--sub);margin:8px 0 0}
+  .res.hot{border:3px solid var(--red)} .res.hot .j,.res.hot .n b{color:var(--red)}
+  .res.warm{border:3px solid var(--blue)} .res.warm .j,.res.warm .n b{color:var(--blue)}
+  .note{font-size:13px;color:var(--sub)}
+  .note h2{font-size:14px;color:var(--ink);margin:0 0 4px}
+  .note ul{margin:0 0 10px;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lバジリスク4 通算セット数チェッカー</h1>
+  <p class="ver">エピソード争忍天井（通算13セット目）用・お試し版 v0.2</p>
+
+  <div class="card">
+    <p class="how">液晶の履歴を<b>上（新しいほう）から</b>見て、<b>バジリスクタイムの当たり1回ごと</b>にボタンを押す。<b>4連以上</b>が出たらそこで終わり。</p>
+    <div class="btns">
+      <button class="bt" data-n="1">単発<small>連数の表示なし</small></button>
+      <button class="bt" data-n="2">2連</button>
+      <button class="bt" data-n="3">3連</button>
+      <button class="bt four" id="four">4連以上<small>ここで終わり</small></button>
+    </div>
+    <div class="pick" id="pick">
+      <p>何連だった？</p>
+      <div class="nums" id="nums"></div>
+      <div class="other">16連以上は入力 <input id="otherN" type="number" inputmode="numeric" min="16"><button id="otherOk">決定</button></div>
+    </div>
+    <div class="sub">
+      <button id="undo">1つ戻す</button>
+      <button id="none">4連以上が無い</button>
+      <button id="reset">最初から</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="lbl">押した順（左が新しい）</p>
+    <div class="list" id="list"></div>
+    <p class="run" id="run">まだ何も押していません</p>
+  </div>
+
+  <div class="card res" id="res">
+    <p class="n">通算<b id="rn">0</b></p>
+    <p class="j" id="rj"></p>
+    <p class="d" id="rd"></p>
+    <p class="calc" id="rc"></p>
+  </div>
+
+  <div class="card note">
+    <h2>押さなくていい行</h2>
+    <ul>
+      <li>開眼チャレンジ・破幻チャレンジ</li>
+      <li>バジリスクチャンス・追想ボーナス</li>
+      <li>真瞳術チャンス・ビッグボーナス</li>
+    </ul>
+    <h2>引き戻しのとき</h2>
+    <ul>
+      <li>BTとBTの間が32G以内なら、2つを足して1回として押す（例：3連のあと引き戻して2連 → 4連以上の「5」）</li>
+    </ul>
+    <h2>注意</h2>
+    <ul>
+      <li>通算13セット目でも、エピソード争忍が必ず出るわけではありません</li>
+      <li>有利区間が切れた台（エンディング後など）は、切れた後のBTだけで数えます</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ---- 判定の表示（ここを直せば表示が変わる）----
+const TARGET = {
+  12: {j:'狙い目！',        d:'次のBTの1セット目が通算13セット目', cls:'hot'},
+  11: {j:'あと少し',        d:'次のBTの2セット目が通算13セット目', cls:'warm'},
+  10: {j:'あと少し',        d:'次のBTの3セット目が通算13セット目', cls:'warm'},
+};
+const CEIL = 13;
+
+let sets = [];      // 押した単発・2連・3連（新しい順）
+let origin = null;  // 起点になった4連以上の連数。'none' は4連以上なし
+
+function calc(sets, origin){
+  const sum = sets.reduce((a,b)=>a+b,0);
+  if(origin === 'none') return {ok:false, sum};
+  const rem = origin % 4;
+  const raw = rem + sum;
+  let total = raw, minus = 0;
+  while(total >= CEIL){ total -= CEIL; minus++; }
+  return {ok:true, sum, rem, raw, total, minus};
+}
+
+const $ = id => document.getElementById(id);
+function render(){
+  const list = $('list'); list.innerHTML = '';
+  sets.forEach(n => { const s=document.createElement('span'); s.className='chip'; s.textContent = n===1?'単発':n+'連'; list.appendChild(s); });
+  if(origin !== null){ const s=document.createElement('span'); s.className='chip org'; s.textContent = origin==='none'?'4連以上なし':origin+'連（起点）'; list.appendChild(s); }
+  const done = origin !== null;
+  document.querySelectorAll('.bt').forEach(b => b.disabled = done);
+  $('none').disabled = done;
+  const sum = sets.reduce((a,b)=>a+b,0);
+  $('run').textContent = done ? '' : (sets.length ? 'ここまで ＋'+sum+'セット（4連以上が出るまで続けて押す）' : 'まだ何も押していません');
+  const res = $('res'); res.className = 'card res';
+  if(!done){ res.style.display='none'; return; }
+  res.style.display='block';
+  const c = calc(sets, origin);
+  if(!c.ok){
+    $('rn').textContent = '—';
+    $('rj').textContent = '対象外';
+    $('rd').textContent = '履歴に4連以上のBTが無い台は、通算セット数を数えられません';
+    $('rc').textContent = '';
+    return;
+  }
+  $('rn').textContent = c.total;
+  const t = TARGET[c.total];
+  if(t){ $('rj').textContent = t.j; $('rd').textContent = t.d; res.classList.add(t.cls); }
+  else { $('rj').textContent = '今は狙えない'; $('rd').textContent = '通算12まであと'+(12-c.total)+'セット'; }
+  let s = origin+'連の余り'+c.rem+' ＋ その後の'+c.sum+'セット ＝ '+c.raw;
+  if(c.minus) s += ' → '+c.raw+'−'+(CEIL*c.minus)+' ＝ '+c.total;
+  $('rc').textContent = s;
+  res.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+document.querySelectorAll('.bt[data-n]').forEach(b => b.addEventListener('click', () => { sets.push(+b.dataset.n); $('pick').style.display='none'; render(); }));
+$('four').addEventListener('click', () => { $('pick').style.display='block'; });
+const nums = $('nums');
+for(let n=4;n<=15;n++){ const b=document.createElement('button'); b.textContent=n; b.addEventListener('click',()=>{ origin=n; $('pick').style.display='none'; render(); }); nums.appendChild(b); }
+$('otherOk').addEventListener('click', () => { const v=parseInt($('otherN').value,10); if(v>=4){ origin=v; $('pick').style.display='none'; render(); } });
+$('undo').addEventListener('click', () => { if(origin!==null) origin=null; else sets.pop(); $('pick').style.display='none'; render(); });
+$('none').addEventListener('click', () => { origin='none'; $('pick').style.display='none'; render(); });
+$('reset').addEventListener('click', () => { sets=[]; origin=null; $('otherN').value=''; $('pick').style.display='none'; render(); });
+render();
+</script>
+</body>
+</html>
